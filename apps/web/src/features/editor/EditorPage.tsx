@@ -37,8 +37,7 @@ interface EditorProps {
 }
 
 const gestureInstructions = {
-  write:
-    "Touch is locked. Use Pencil to pick tools and colors. Hold a shape, then drag to resize or rotate.",
+  write: "Page touch is locked. Hold a shape, then drag to resize or rotate.",
   navigate: "Drag to pan. Pinch to zoom.",
   text: "Tap the page to type or select existing text to edit.",
   quarantine: "Lift your fingers to enable navigation.",
@@ -50,6 +49,10 @@ const lockLabels = {
   text: "Touch enabled · Write",
   quarantine: "Waiting for touch release…",
 } as const;
+
+function gestureMode(mode: Mode, waitingForTouch: boolean) {
+  return waitingForTouch && mode === "write" ? "quarantine" : mode;
+}
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -125,7 +128,7 @@ function PageWorkspace({
   const activeSettings = useRef(inkSettings);
   const [mode, selectMode] = useState<Mode>("write");
   const [waitingForTouch, setWaitingForTouch] = useState(false);
-  const displayedMode = waitingForTouch ? "quarantine" : mode;
+  const displayedMode = gestureMode(mode, waitingForTouch);
   const [zoom, setZoom] = useState(100);
   const [message, setMessage] = useState("");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -227,7 +230,10 @@ function PageWorkspace({
       sheet: sheet.current,
       live: live.current,
       tool: () => selectedTool.current,
-      penColor: () => activeSettings.current.penColor,
+      inkColor: (tool) =>
+        tool === "shapes"
+          ? activeSettings.current.shapeColor
+          : activeSettings.current.penColor,
       penWidth: () => activeSettings.current.penWidth,
       eraserRadius: () => activeSettings.current.eraserWidth / 2,
       shape: () => activeSettings.current.shape,
@@ -256,6 +262,7 @@ function PageWorkspace({
 
     const removeGuard = installTouchGuard(
       container,
+      stage.current,
       modeButton,
       () => selectedMode.current,
       () => engine.inking,
@@ -379,6 +386,7 @@ function PageWorkspace({
       ref={root}
       aria-label="Page editor"
       data-mode={displayedMode}
+      data-tool={tool}
     >
       <EditorHeader
         pageTitle={page.title}

@@ -331,57 +331,157 @@ test.describe("shape correction on a touch screen", () => {
   });
 });
 
-test("Shapes places all four outlines and previews rotation and resizing before lift", async ({
+test("Shapes keeps the starting corner fixed when a rectangle crosses quadrants", async ({
   page,
 }) => {
   const ink = page.getByTestId("ink-canvas");
   const live = page.locator("canvas.nb-live");
   await page.getByRole("button", { name: "Shapes", exact: true }).click();
+  await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+  const anchor: Point = [300, 350];
+  const corners: Point[] = [
+    [420, 430],
+    [180, 430],
+    [180, 270],
+    [420, 270],
+  ];
 
-  for (const [name, edge] of [
-    ["Square", [371, 350]],
-    ["Triangle", [400, 350]],
-    ["Circle", [400, 350]],
-  ] satisfies [string, Point][]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await sendPoints(
-      ink,
-      [
-        [300, 350],
-        [400, 350],
-      ],
-      "pointerdown",
-    );
-    await expect.poll(() => hasInk(live, [edge])).toEqual([true]);
-    await expect(ink).toHaveAttribute("data-stroke-count", "0");
-    await sendPoints(ink, [[400, 350]], "pointerup");
-    await expect(ink).toHaveAttribute("data-stroke-count", "1");
-    await expect.poll(() => hasInk(ink, [edge])).toEqual([true]);
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await sendPoints(ink, [anchor], "pointerdown");
+  let previous: Point = [240, 310];
+  for (const corner of corners) {
+    await sendPoints(ink, [corner], "pointermove");
+
+    const [x, y] = corner;
+    const edges: Point[] = [anchor, corner, [anchor[0], y], [x, anchor[1]], previous];
+    await expect.poll(() => hasInk(live, edges)).toEqual([true, true, true, true, false]);
+    previous = corner;
   }
 
-  await page.getByRole("button", { name: "Arrow", exact: true }).click();
-  await sendPoints(
-    ink,
+  await expect(ink).toHaveAttribute("data-stroke-count", "0");
+  await sendPoints(ink, [[420, 270]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect.poll(() => hasInk(ink, [anchor, [420, 270]])).toEqual([true, true]);
+});
+
+test("Shapes uses the starting corner for the square, circle and triangle bounds", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.getByRole("button", { name: "Shapes", exact: true }).click();
+  const anchor: Point = [300, 350];
+  const target: Point = [400, 410];
+  const shapes: [name: string, edges: Point[], outside: Point][] = [
+    ["Square", [anchor, [400, 450]], [400, 460]],
     [
-      [300, 350],
-      [400, 350],
+      "Circle",
+      [
+        [300, 400],
+        [350, 350],
+        [400, 400],
+        [350, 450],
+      ],
+      [350, 300],
     ],
-    "pointerdown",
-  );
-  await expect.poll(() => hasInk(live, [[400, 350]])).toEqual([true]);
-  await sendPoints(ink, [[300, 490]], "pointermove");
+    [
+      "Triangle",
+      [
+        [350, 350],
+        [300, 410],
+        [400, 410],
+      ],
+      [350, 330],
+    ],
+  ];
+
+  for (const [name, edges, outside] of shapes) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await sendPoints(ink, [anchor, target], "pointerdown");
+    await expect
+      .poll(() => hasInk(live, [...edges, outside]))
+      .toEqual([...edges.map(() => true), false]);
+    await expect(ink).toHaveAttribute("data-stroke-count", "0");
+    await sendPoints(ink, [target], "pointerup");
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => hasInk(ink, edges)).toEqual(edges.map(() => true));
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+  }
+});
+
+test("the arrow has a fixed tail, a thin shaft and an open point in the drag direction", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.getByRole("button", { name: "Shapes", exact: true }).click();
+  await page.getByRole("button", { name: "Arrow", exact: true }).click();
+  const anchor: Point = [300, 350];
+  await sendPoints(ink, [anchor, [400, 350]], "pointerdown");
   await expect
     .poll(() =>
       hasInk(live, [
-        [300, 490],
+        anchor,
+        [350, 350],
         [400, 350],
+        [390, 344],
+        [390, 356],
+        [350, 365],
+        [260, 350],
       ]),
     )
-    .toEqual([true, false]);
+    .toEqual([true, true, true, true, true, false, false]);
+
+  const vertical: Point[] = [anchor, [300, 420], [300, 490], [306, 480], [294, 480]];
+  await sendPoints(ink, [[300, 490]], "pointermove");
+  await expect
+    .poll(() => hasInk(live, [...vertical, [400, 350]]))
+    .toEqual([true, true, true, true, true, false]);
+  await expect(ink).toHaveAttribute("data-stroke-count", "0");
   await sendPoints(ink, [[300, 490]], "pointerup");
   await expect(ink).toHaveAttribute("data-stroke-count", "1");
-  await expect.poll(() => hasInk(ink, [[300, 490]])).toEqual([true]);
+  await expect.poll(() => hasInk(ink, vertical)).toEqual([true, true, true, true, true]);
+});
+
+test("a mouse drag can constrain a rectangle with Shift", async ({ page }) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.getByRole("button", { name: "Shapes", exact: true }).click();
+  await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+  const paperPoints: Point[] = [
+    [280, 210],
+    [400, 290],
+  ];
+
+  const [start, end] = await ink.evaluate((element, points) => {
+    const rect = element.getBoundingClientRect();
+    return points.map(([x, y]) => ({
+      x: rect.x + (x * rect.width) / 768,
+      y: rect.y + (y * rect.height) / 1024,
+    }));
+  }, paperPoints);
+
+  if (!start || !end) {
+    throw new Error("Expected a mouse drag with a start and end point.");
+  }
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+  await expect.poll(() => hasInk(live, paperPoints)).toEqual([true, true]);
+
+  await page.keyboard.down("Shift");
+  await page.mouse.move(end.x, end.y + 1);
+  const squareCorner: Point = [400, 330];
+  const rectangleEdge: Point = [340, 290];
+  await expect
+    .poll(() => hasInk(live, [squareCorner, rectangleEdge]))
+    .toEqual([true, false]);
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect
+    .poll(() => hasInk(ink, [[280, 210], squareCorner, rectangleEdge]))
+    .toEqual([true, true, false]);
 });
 
 test("pen and eraser sizes change the painted width and swept area", async ({ page }) => {

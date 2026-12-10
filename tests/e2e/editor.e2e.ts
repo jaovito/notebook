@@ -321,26 +321,38 @@ test("changing appearance redraws note ink and text and preserves the exported i
 test.describe("tablet toolbar gestures", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } });
 
-  test("a touchscreen tap cannot open Keyboard until navigation is unlocked", async ({
+  test("touch can select toolbar tools while touch on the paper stays locked", async ({
     page,
   }) => {
     const highlighter = page.getByRole("button", { name: "Highlighter", exact: true });
     const keyboard = page.getByRole("button", { name: "Keyboard", exact: true });
     const locked = page.getByRole("button", { name: /touch locked.*navigate/i });
     const text = page.getByRole("textbox", { name: "Page text" });
+    const placeText = page.getByRole("button", { name: "Place text on page" });
+    const canvas = page.getByTestId("ink-canvas");
+    const sheet = page.getByTestId("editor-sheet");
+    const start = await middleOf(canvas);
+    const end = { x: start.x + 25, y: start.y + 10 };
+    const before = await sheet.getAttribute("style");
 
-    await highlighter.tap();
-    await expect(highlighter).toHaveAttribute("aria-pressed", "false");
-    await keyboard.tap();
-    await expect(text).toHaveCount(0);
-    await expect(locked).toBeVisible();
-    await locked.tap();
+    await pointer(canvas, "pointerdown", "touch", 12, start);
+    await pointer(canvas, "pointermove", "touch", 12, end);
+    await pointer(canvas, "pointerup", "touch", 12, end);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "0");
+    await expect(sheet).toHaveAttribute("style", before ?? "");
+
+    await pointer(canvas, "pointerdown", "pen", 7, start);
+    await pointer(canvas, "pointermove", "pen", 7, end);
     await highlighter.tap();
     await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+    await pointer(canvas, "pointerup", "pen", 7, end);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "1");
+    await expect(locked).toBeVisible();
     await keyboard.tap();
-    await page
-      .getByRole("button", { name: "Place text on page" })
-      .tap({ position: { x: 110, y: 90 } });
+    await expect(keyboard).toHaveAttribute("aria-pressed", "true");
+    await expect(text).toHaveCount(0);
+
+    await placeText.tap({ position: { x: 110, y: 90 } });
     await expect(text).toBeFocused();
     await page.getByRole("button", { name: "Cancel", exact: true }).tap();
     await expect(text).toHaveCount(0);

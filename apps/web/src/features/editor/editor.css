@@ -16,7 +16,6 @@
   color: var(--ink);
   background: var(--bg);
   font-family: var(--font-body);
-  touch-action: none;
   user-select: none;
   overscroll-behavior: none;
 }
@@ -37,7 +36,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
-  touch-action: none;
+  touch-action: manipulation;
   white-space: nowrap;
 }
 
@@ -179,7 +178,7 @@
   border: 0;
 }
 
-.nb-pen-color-label {
+.nb-ink-color-label {
   color: var(--fg-2);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -315,6 +314,10 @@
 
 .nb-editor[data-mode="navigate"] .nb-stage {
   cursor: grab;
+}
+
+.nb-editor[data-tool="shapes"]:not([data-mode="text"]) .nb-stage {
+  cursor: crosshair;
 }
 
 .nb-paper {

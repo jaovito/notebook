@@ -2,6 +2,7 @@ import type { Mode } from "./surface";
 
 export function installTouchGuard(
   root: HTMLElement,
+  stage: HTMLElement,
   button: HTMLButtonElement,
   mode: () => Mode,
   inking: () => boolean,
@@ -34,7 +35,7 @@ export function installTouchGuard(
     if (waiting && blocked.size === 0) {
       waiting = false;
       showQuarantine(false);
-      if (!inking()) {
+      if (mode() === "write" && !inking()) {
         toggle();
       }
     }
@@ -61,7 +62,7 @@ export function installTouchGuard(
       }
       return;
     }
-    if (event.pointerType === "touch" && mode() === "write") {
+    if (event.pointerType === "touch" && mode() === "write" && stage.contains(target)) {
       blockedContact();
       blocked.add(event.pointerId);
       suppressTouchClick = true;
@@ -79,17 +80,8 @@ export function installTouchGuard(
     );
   }
 
-  function quarantined(event: PointerEvent) {
-    return (
-      blocked.has(event.pointerId) ||
-      (event.pointerType === "touch" &&
-        mode() === "write" &&
-        event.pointerId !== press?.id)
-    );
-  }
-
   function progress(event: PointerEvent) {
-    if (quarantined(event)) {
+    if (blocked.has(event.pointerId)) {
       stop(event);
       suppressTouchClick = true;
       if (event.type === "pointerup") {
@@ -121,21 +113,16 @@ export function installTouchGuard(
     releaseContact(event.pointerId);
   }
 
-  function click(event: MouseEvent) {
-    const target = event.target;
-    const onToggle = target instanceof Node && button.contains(target);
+  function stageClick(event: MouseEvent) {
     if (event.detail === 0) {
-      if (onToggle) {
-        requestToggle();
-      }
       return;
     }
-    const physicalTouch = "pointerType" in event && event.pointerType === "touch";
+    const pointerType = "pointerType" in event ? event.pointerType : "";
     // WebKit reports a tap's compatibility click as mouse even after the touch was
     // cancelled. A genuine mouse down clears the flag before its own click.
-    const physicalPen = "pointerType" in event && event.pointerType === "pen";
-    const blockedTouchClick = suppressTouchClick && !physicalPen;
-    if (onToggle || blockedTouchClick || (mode() === "write" && physicalTouch)) {
+    const blockedTouchClick = suppressTouchClick && pointerType !== "pen";
+    const lockedTouchClick = mode() === "write" && pointerType === "touch";
+    if (blockedTouchClick || lockedTouchClick) {
       stop(event);
     }
   }
@@ -145,8 +132,20 @@ export function installTouchGuard(
   root.addEventListener("pointerup", progress, capture);
   root.addEventListener("pointercancel", reset, capture);
   root.addEventListener("lostpointercapture", reset, capture);
-  root.addEventListener("click", click, capture);
-  root.addEventListener("contextmenu", stop, capture);
+  stage.addEventListener("click", stageClick, capture);
+  stage.addEventListener("contextmenu", stop, capture);
+  button.addEventListener(
+    "click",
+    (event) => {
+      if (event.detail === 0) {
+        requestToggle();
+      } else {
+        stop(event);
+      }
+    },
+    capture,
+  );
+  button.addEventListener("contextmenu", stop, capture);
   window.addEventListener(
     "blur",
     () => {

@@ -66,7 +66,7 @@ interface SurfaceOptions {
   sheet: HTMLDivElement;
   live: HTMLCanvasElement;
   tool: () => Tool;
-  penColor: () => string;
+  inkColor: (tool: Tool) => string;
   penWidth: () => number;
   shape: () => ShapeKind;
   eraserRadius: () => number;
@@ -89,7 +89,7 @@ interface ActiveStroke {
   stroke: InkStroke;
   preview: InkStroke;
   shapeGesture?: ShapeGesture;
-  placement?: { kind: ShapeKind; center: Position };
+  placement?: { kind: ShapeKind; anchor: Position };
   eraserRadius: number;
   eraserMode: EraserMode;
   tool: Tool;
@@ -301,7 +301,9 @@ export class InkSurface {
       }
       return;
     }
-    if (event.pointerType !== "pen" || this.active) {
+    const pen = event.pointerType === "pen";
+    const mouseShape = event.pointerType === "mouse" && this.options.tool() === "shapes";
+    if (this.active || !(pen || mouseShape)) {
       return;
     }
     const origin = toPage(this.position(event), this.view);
@@ -310,7 +312,10 @@ export class InkSurface {
     }
     event.preventDefault();
     this.contacts.clear();
-    this.stats.penContacts++;
+    if (pen) {
+      this.stats.penContacts++;
+    }
+
     this.startStroke(event, origin);
     this.capture(event);
     this.sample(event);
@@ -324,7 +329,7 @@ export class InkSurface {
     const stroke: InkStroke = {
       id: crypto.randomUUID(),
       tool: highlight ? "highlighter" : "pen",
-      color: highlight ? defaultHighlighterColor : this.options.penColor(),
+      color: highlight ? defaultHighlighterColor : this.options.inkColor(tool),
       width: highlight ? 18 : this.options.penWidth(),
       ...(amount > 0 && { smoothing: { version: 1, amount } }),
       points: [],
@@ -340,7 +345,7 @@ export class InkSurface {
         shapeGesture: new ShapeGesture(stroke, this.view.scale, this.requestDraw),
       }),
       ...(tool === "shapes" && {
-        placement: { kind: this.options.shape(), center: origin },
+        placement: { kind: this.options.shape(), anchor: origin },
       }),
       eraserRadius: this.options.eraserRadius(),
       eraserMode: this.options.eraserMode(),
@@ -367,10 +372,12 @@ export class InkSurface {
       return;
     }
     if (active.placement) {
-      const { kind, center } = active.placement;
+      const { kind, anchor } = active.placement;
       const tip = toPage(this.position(event), this.view);
-      const distance = Math.hypot(tip.x - center.x, tip.y - center.y) * this.view.scale;
-      active.stroke.points = distance >= 4 ? placeShape(kind, center, tip) : [];
+      const distance = Math.hypot(tip.x - anchor.x, tip.y - anchor.y) * this.view.scale;
+      active.stroke.points =
+        distance >= 4 ? placeShape(kind, anchor, tip, event.shiftKey) : [];
+
       this.requestDraw();
       return;
     }
@@ -479,7 +486,7 @@ export class InkSurface {
   };
 
   private move = (event: PointerEvent) => {
-    if (event.pointerType === "pen" && this.active?.pointerId === event.pointerId) {
+    if (this.active?.pointerId === event.pointerId) {
       this.sample(event);
       return;
     }

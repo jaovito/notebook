@@ -50,7 +50,7 @@ async function openPracticePage(page: Page) {
   await page.getByRole("button", { name: "Open practice page" }).click();
 }
 
-test.describe("iPad pen palette", () => {
+test.describe("iPad ink palettes", () => {
   test.use({
     hasTouch: true,
     isMobile: true,
@@ -105,6 +105,43 @@ test.describe("iPad pen palette", () => {
     await pencil(canvas, "pointermove", 320, 185);
     await pencil(canvas, "pointerup", 320, 185);
     await expect.poll(() => sample(canvas, [230], 185)).toEqual([[9, 108, 220, 255]]);
+  });
+
+  test("Shapes previews and commits its own color and remembers it after reload", async ({
+    page,
+  }) => {
+    await openPracticePage(page);
+    const pen = page.getByRole("button", { name: "Pen", exact: true });
+    const penPalette = page.getByRole("group", { name: "Pen color", exact: true });
+    const blue = penPalette.getByRole("button", { name: "Blue", exact: true });
+    await blue.tap();
+    await page.getByRole("button", { name: "Shapes", exact: true }).tap();
+    await page.getByRole("button", { name: "Rectangle", exact: true }).tap();
+
+    const shapePalette = page.getByRole("group", { name: "Shape color", exact: true });
+    for (const name of ["Ink", "Blue", "Green", "Red", "Violet"]) {
+      await expect(shapePalette.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+
+    const violet = shapePalette.getByRole("button", { name: "Violet", exact: true });
+    await violet.tap();
+    await expect(violet).toHaveAttribute("aria-pressed", "true");
+
+    const canvas = page.getByTestId("ink-canvas");
+    const live = page.locator("canvas.nb-live");
+    const violetPixel = [[115, 64, 209, 255]];
+    await pencil(canvas, "pointerdown", 150, 220);
+    await pencil(canvas, "pointermove", 320, 320);
+    await expect.poll(() => sample(live, [230], 220)).toEqual(violetPixel);
+    await pencil(canvas, "pointerup", 320, 320);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => sample(canvas, [230], 220)).toEqual(violetPixel);
+
+    await page.reload();
+    await page.getByRole("button", { name: "Open practice page" }).tap();
+    await expect(violet).toHaveAttribute("aria-pressed", "true");
+    await pen.tap();
+    await expect(blue).toHaveAttribute("aria-pressed", "true");
   });
 });
 

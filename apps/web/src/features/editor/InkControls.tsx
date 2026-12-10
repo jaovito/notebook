@@ -5,7 +5,7 @@ import { type ShapeKind, shapeOptions } from "./shape-tool";
 import type { Tool } from "./surface";
 
 // These are document colors from the Open Design pen palette.
-const penColors = [
+const inkPalette = [
   { name: "Ink", value: defaultPenColor },
   { name: "Blue", value: "#096cdc" },
   { name: "Green", value: "#1a7f37" },
@@ -27,6 +27,7 @@ const sizeNames = ["Fine", "Medium", "Broad", "Extra broad"] as const;
 const eraserNames = ["Small", "Medium", "Large", "Extra large"] as const;
 const shapeLabels: Record<ShapeKind, string> = {
   square: "Square",
+  rectangle: "Rectangle",
   arrow: "Arrow",
   triangle: "Triangle",
   circle: "Circle",
@@ -34,6 +35,7 @@ const shapeLabels: Record<ShapeKind, string> = {
 
 interface InkSettings {
   penColor: string;
+  shapeColor: string;
   penWidth: number;
   eraserWidth: number;
   shape: ShapeKind;
@@ -43,6 +45,7 @@ interface InkSettings {
 
 const defaults: InkSettings = {
   penColor: defaultPenColor,
+  shapeColor: defaultPenColor,
   penWidth: penWidths[1],
   eraserWidth: eraserWidths[1],
   shape: "square",
@@ -56,10 +59,14 @@ export function readInkSettings(raw: string | null): InkSettings {
   }
   try {
     const stored = JSON.parse(raw);
+    const penColor =
+      inkPalette.find((color) => color.value === stored?.penColor)?.value ??
+      defaults.penColor;
+
     return {
-      penColor:
-        penColors.find((color) => color.value === stored?.penColor)?.value ??
-        defaults.penColor,
+      penColor,
+      shapeColor:
+        inkPalette.find((color) => color.value === stored?.shapeColor)?.value ?? penColor,
       penWidth:
         penWidths.find((width) => width === stored?.penWidth) ?? defaults.penWidth,
       eraserWidth:
@@ -136,10 +143,55 @@ function ShapeOptions({ settings, onChange }: Pick<Props, "settings" | "onChange
   );
 }
 
-export function InkControls({ tool, settings, onChange }: Props) {
+function ColorOptions({
+  label,
+  selected,
+  choose,
+}: {
+  label: string;
+  selected: string;
+  choose: (color: string) => void;
+}) {
   const labelId = useId();
+
+  return (
+    <fieldset className="nb-ink-colors" aria-labelledby={labelId}>
+      <span id={labelId} className="nb-ink-color-label">
+        {label}
+      </span>
+      {inkPalette.map(({ name, value }) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={name}
+          title={name}
+          aria-pressed={selected === value}
+          onClick={() => choose(value)}
+        >
+          <span
+            className="nb-ink-swatch"
+            style={{
+              backgroundColor: value === defaultPenColor ? "var(--paper-ink)" : value,
+            }}
+          />
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+export function InkControls({ tool, settings, onChange }: Props) {
   if (tool === "shapes") {
-    return <ShapeOptions settings={settings} onChange={onChange} />;
+    return (
+      <div className="nb-ink-controls">
+        <ShapeOptions settings={settings} onChange={onChange} />
+        <ColorOptions
+          label="Shape color"
+          selected={settings.shapeColor}
+          choose={(shapeColor) => onChange({ ...settings, shapeColor })}
+        />
+      </div>
+    );
   }
   if (tool === "eraser") {
     return (
@@ -167,28 +219,11 @@ export function InkControls({ tool, settings, onChange }: Props) {
   return (
     <div className="nb-ink-controls">
       {tool === "pen" && (
-        <fieldset className="nb-ink-colors" aria-labelledby={labelId}>
-          <span id={labelId} className="nb-pen-color-label">
-            Pen color
-          </span>
-          {penColors.map(({ name, value }) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={name}
-              title={name}
-              aria-pressed={settings.penColor === value}
-              onClick={() => onChange({ ...settings, penColor: value })}
-            >
-              <span
-                className="nb-ink-swatch"
-                style={{
-                  backgroundColor: value === defaultPenColor ? "var(--paper-ink)" : value,
-                }}
-              />
-            </button>
-          ))}
-        </fieldset>
+        <ColorOptions
+          label="Pen color"
+          selected={settings.penColor}
+          choose={(penColor) => onChange({ ...settings, penColor })}
+        />
       )}
       {tool === "pen" && (
         <SizeOptions
