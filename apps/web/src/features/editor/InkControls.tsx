@@ -1,4 +1,5 @@
 import { defaultPenColor } from "@shared/notebook";
+import { useId } from "react";
 import type { EraserMode } from "./edits";
 import type { Tool } from "./surface";
 
@@ -57,6 +58,7 @@ interface Props {
 }
 
 export function InkControls({ tool, settings, onChange }: Props) {
+  const labelId = useId();
   if (tool === "eraser") {
     return (
       <fieldset className="nb-eraser-modes" aria-label="Eraser mode">
@@ -76,7 +78,10 @@ export function InkControls({ tool, settings, onChange }: Props) {
   return (
     <div className="nb-ink-controls">
       {tool === "pen" && (
-        <fieldset className="nb-ink-colors" aria-label="Pen color">
+        <fieldset className="nb-ink-colors" aria-labelledby={labelId}>
+          <span id={labelId} className="nb-pen-color-label">
+            Pen color
+          </span>
           {penColors.map(({ name, value }) => (
             <button
               key={value}

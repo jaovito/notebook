@@ -179,14 +179,21 @@
   border: 0;
 }
 
+.nb-pen-color-label {
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .nb-ink-colors button {
   min-width: var(--control-md);
   padding: 0;
 }
 
 .nb-ink-swatch {
-  width: var(--space-5);
-  height: var(--space-5);
+  width: var(--space-6);
+  height: var(--space-6);
   border: 2px solid var(--surface);
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--border);
@@ -568,6 +575,10 @@
 }
 
 @media (pointer: coarse) {
+  .nb-ink-colors button {
+    min-width: var(--control-lg);
+  }
+
   .nb-toolstrip button {
     min-height: var(--control-lg);
   }

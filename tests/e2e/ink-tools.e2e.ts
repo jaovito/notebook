@@ -50,6 +50,64 @@ async function openPracticePage(page: Page) {
   await page.getByRole("button", { name: "Open practice page" }).click();
 }
 
+test.describe("iPad pen palette", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 820, height: 1180 },
+    colorScheme: "light",
+  });
+
+  test("returning to Pen shows labeled touch targets and paints the selected color", async ({
+    page,
+  }) => {
+    await openPracticePage(page);
+    const navigate = page.getByRole("button", { name: /touch locked.*navigate/i });
+    const highlighter = page.getByRole("button", { name: "Highlighter", exact: true });
+    await navigate.tap();
+    await highlighter.tap();
+    await page.reload();
+    await page.getByRole("button", { name: "Open practice page" }).tap();
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+
+    await navigate.tap();
+    await page.getByRole("button", { name: "Pen", exact: true }).tap();
+    const palette = page.getByRole("group", { name: "Pen color", exact: true });
+    await expect(palette.getByText("Pen color", { exact: true })).toBeVisible();
+
+    const colors = {
+      Ink: "rgb(29, 29, 31)",
+      Blue: "rgb(9, 108, 220)",
+      Green: "rgb(26, 127, 55)",
+      Red: "rgb(206, 34, 45)",
+      Violet: "rgb(115, 64, 209)",
+    };
+    for (const [name, color] of Object.entries(colors)) {
+      const button = palette.getByRole("button", { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const target = await button.boundingBox();
+      expect(target?.width).toBeGreaterThanOrEqual(44);
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+
+      const swatch = button.locator(".nb-ink-swatch");
+      await expect(swatch).toHaveCSS("background-color", color);
+      const circle = await swatch.boundingBox();
+      expect(circle?.width).toBeGreaterThanOrEqual(24);
+      expect(circle?.height).toBeGreaterThanOrEqual(24);
+    }
+
+    const blue = palette.getByRole("button", { name: "Blue", exact: true });
+    await blue.tap();
+    await expect(blue).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /touch enabled.*write/i }).tap();
+    const canvas = page.getByTestId("ink-canvas");
+    await pencil(canvas, "pointerdown", 150, 185);
+    await pencil(canvas, "pointermove", 320, 185);
+    await pencil(canvas, "pointerup", 320, 185);
+    await expect.poll(() => sample(canvas, [230], 185)).toEqual([[9, 108, 220, 255]]);
+  });
+});
+
 test("partial erasing previews the cut and restores the original colored ink on undo", async ({
   page,
 }) => {

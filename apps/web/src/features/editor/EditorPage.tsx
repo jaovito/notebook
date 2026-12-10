@@ -38,7 +38,7 @@ interface EditorProps {
 
 const gestureInstructions = {
   write:
-    "Touch is locked. With Pen, hold at the end of a shape, then drag to resize or rotate.",
+    "Touch is locked. Use Pencil to pick tools and colors. Hold a shape, then drag to resize or rotate.",
   navigate: "Drag to pan. Pinch to zoom.",
   text: "Tap the page to type or select existing text to edit.",
   quarantine: "Lift your fingers to enable navigation.",
