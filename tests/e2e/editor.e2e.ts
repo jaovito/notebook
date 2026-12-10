@@ -108,15 +108,107 @@ test("text entry requires explicit keyboard mode and closes on completion", asyn
 
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await expect(text).toBeFocused();
   await text.fill("Writing session");
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
 
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /touch locked.*navigate/i }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+});
+
+test("page taps place editable text in paper coordinates through zoom and rotation", async ({
+  page,
+}) => {
+  const keyboard = page.getByRole("button", { name: "Keyboard", exact: true });
+  const text = page.getByRole("textbox", { name: "Page text" });
+  const sheet = page.getByTestId("editor-sheet");
+  const canvas = page.getByTestId("ink-canvas");
+  await keyboard.click();
+  await page.getByRole("button", { name: "Rotate page" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  const point = await sheet.evaluate((element) => {
+    const stage = element.parentElement;
+    if (!stage) {
+      throw new Error("Page has no viewport.");
+    }
+    const frame = stage.getBoundingClientRect();
+    const transform = new DOMMatrix(getComputedStyle(element).transform);
+    const local = transform.inverse().transformPoint({
+      x: frame.width * 0.55,
+      y: frame.height * 0.28,
+    });
+    return {
+      screen: { x: frame.left + frame.width * 0.55, y: frame.top + frame.height * 0.28 },
+      paper: { x: local.x, y: local.y },
+    };
+  });
+
+  await page.mouse.click(point.screen.x, point.screen.y);
+  await expect(text).toBeFocused();
+  const position = await text.evaluate((field) => ({
+    x: Number.parseFloat(field.style.left),
+    y: Number.parseFloat(field.style.top),
+  }));
+  expect(Math.abs(position.x - point.paper.x)).toBeLessThan(2);
+  expect(Math.abs(position.y - point.paper.y)).toBeLessThan(2);
+  await text.fill("Initial text");
+  await text.press("Control+Enter");
+  await expect(canvas).toHaveAttribute("data-text-count", "1");
+
+  await keyboard.click();
+  const existing = page.getByRole("button", { name: "Edit text: Initial text" });
+  await existing.click();
+  await expect(text).toHaveValue("Initial text");
+  await text.fill("Changed text");
+  await page.getByRole("button", { name: "Pen", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-text-count", "1");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await keyboard.click();
+  await existing.click();
+  await text.fill("Discard me");
+  await text.press("Escape");
+  await keyboard.click();
+  await expect(existing).toHaveCount(1);
+});
+
+test("wrapped typing stays multiline after leaving the field and editable as the original paragraph", async ({
+  page,
+}) => {
+  const keyboard = page.getByRole("button", { name: "Keyboard", exact: true });
+  const text = page.getByRole("textbox", { name: "Page text" });
+  await keyboard.click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
+  const paragraph = "Notebook paragraphs follow the ruled page across lines. ".repeat(8);
+  await text.fill(paragraph);
+  const fieldHeight = await text.evaluate((field) => field.clientHeight);
+  expect(fieldHeight).toBeGreaterThan(52);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const layer = page.getByTestId("page-text-canvas");
+
+  const bottom = await layer.evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Missing text layer.");
+    }
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const scale = canvas.width / 768;
+    for (let index = pixels.length - 1; index >= 3; index -= 4) {
+      if (pixels[index]) {
+        return Math.floor(index / (4 * canvas.width)) / scale;
+      }
+    }
+    return 0;
+  });
+  expect(bottom).toBeGreaterThan(84 + fieldHeight - 26);
+  expect(bottom).toBeLessThanOrEqual(84 + fieldHeight);
+  await keyboard.click();
+  await page.getByRole("button", { name: /^Edit text:/ }).click();
+  await expect(text).toHaveValue(paragraph);
 });
 
 test("an interrupted pen keeps its confirmed segment and the next stroke is independent", async ({
@@ -171,8 +263,9 @@ test("changing appearance redraws note ink and text and preserves the exported i
   await pointer(canvas, "pointermove", "pen", 7, point(340));
   await pointer(canvas, "pointerup", "pen", 7, point(340));
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await page.getByLabel("Page text").fill("Notebook");
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
 
   function sampleColor(layer: Locator, area: [number, number, number, number]) {
     return layer.evaluate((element, [x, y, width, height]) => {
@@ -245,6 +338,9 @@ test.describe("tablet toolbar gestures", () => {
     await highlighter.tap();
     await expect(highlighter).toHaveAttribute("aria-pressed", "true");
     await keyboard.tap();
+    await page
+      .getByRole("button", { name: "Place text on page" })
+      .tap({ position: { x: 110, y: 90 } });
     await expect(text).toBeFocused();
     await page.getByRole("button", { name: "Cancel", exact: true }).tap();
     await expect(text).toHaveCount(0);

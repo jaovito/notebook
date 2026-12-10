@@ -1,0 +1,225 @@
+import { expect, type Locator, test } from "@playwright/test";
+
+type Point = [x: number, y: number];
+type Contact = "pointerdown" | "pointermove" | "pointerup" | "pointercancel";
+
+const square: Point[] = [
+  [180, 140],
+  [202, 136],
+  [230, 149],
+  [255, 137],
+  [280, 140],
+  [277, 162],
+  [282, 190],
+  [278, 213],
+  [280, 240],
+  [255, 237],
+  [231, 242],
+  [206, 237],
+  [180, 240],
+  [183, 214],
+  [178, 190],
+  [184, 163],
+  [180, 140],
+];
+
+function sendPoints(
+  canvas: Locator,
+  points: Point[],
+  firstEvent: Contact,
+  pointerType: "pen" | "touch" = "pen",
+) {
+  return canvas.evaluate(
+    (element, input) => {
+      const rect = element.getBoundingClientRect();
+      for (const [index, [x, y]] of input.points.entries()) {
+        const type = index === 0 ? input.firstEvent : "pointermove";
+        const inContact = type === "pointerdown" || type === "pointermove";
+        element.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 42,
+            pointerType: input.pointerType,
+            isPrimary: true,
+            button: 0,
+            buttons: inContact ? 1 : 0,
+            pressure: inContact ? 0.7 : 0,
+            clientX: rect.x + (x / 768) * rect.width,
+            clientY: rect.y + (y / 1024) * rect.height,
+          }),
+        );
+      }
+    },
+    { points, firstEvent, pointerType },
+  );
+}
+
+// Sample a small neighborhood to tolerate subpixel coordinates and browser antialiasing.
+function hasInk(layer: Locator, points: Point[], radius = 3) {
+  return layer.evaluate(
+    (element, input) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("Expected an ink canvas.");
+      }
+      const scale = canvas.width / 768;
+      return input.points.map(([x, y]) => {
+        const size = Math.ceil((input.radius * 2 + 1) * scale);
+        const pixels = context.getImageData(
+          Math.floor((x - input.radius) * scale),
+          Math.floor((y - input.radius) * scale),
+          size,
+          size,
+        ).data;
+        return pixels.some((alpha, index) => index % 4 === 3 && alpha >= 80);
+      });
+    },
+    { points, radius },
+  );
+}
+
+const correctedTop: Point = [230, 137];
+const freehandDip: Point = [230, 149];
+const largerTop: Point = [230, 110];
+const rotatedEdge: Point = [285, 135];
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open practice page" }).click();
+  await page.getByLabel("Smoothing").selectOption({ label: "Off" });
+});
+
+test("holding a crooked square fits its edges and dragging resizes and rotates the same stroke", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.clock.install();
+  await sendPoints(ink, square, "pointerdown");
+  await page.clock.fastForward(1200);
+  await expect
+    .poll(() => hasInk(live, [correctedTop, freehandDip]))
+    .toEqual([true, false]);
+  await expect(ink).toHaveAttribute("data-stroke-count", "0");
+
+  await sendPoints(ink, [[155, 115]], "pointermove");
+  await expect.poll(() => hasInk(live, [largerTop, correctedTop])).toEqual([true, false]);
+  await sendPoints(ink, [[230, 85]], "pointermove");
+  await expect.poll(() => hasInk(live, [rotatedEdge, largerTop])).toEqual([true, false]);
+  await sendPoints(ink, [[230, 85]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect.poll(() => hasInk(ink, [rotatedEdge, freehandDip])).toEqual([true, false]);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => hasInk(ink, [rotatedEdge])).toEqual([false]);
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect.poll(() => hasInk(ink, [rotatedEdge])).toEqual([true]);
+});
+
+test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.clock.install();
+  await sendPoints(ink, square, "pointerdown");
+  await page.clock.fastForward(200);
+  await sendPoints(ink, [[180, 140]], "pointerup");
+  await page.clock.fastForward(1200);
+  await expect
+    .poll(() => hasInk(ink, [freehandDip, correctedTop]))
+    .toEqual([true, false]);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+
+  await sendPoints(ink, square, "pointerdown");
+  await page.clock.fastForward(1200);
+  await expect
+    .poll(() => hasInk(live, [correctedTop, freehandDip]))
+    .toEqual([true, false]);
+  await sendPoints(ink, [[180, 140]], "pointercancel");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect
+    .poll(() => hasInk(ink, [freehandDip, correctedTop]))
+    .toEqual([true, false]);
+});
+
+test("fingers and the highlighter do not activate shape recognition", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  await page.clock.install();
+  await sendPoints(ink, square, "pointerdown", "touch");
+  await page.clock.fastForward(1200);
+  await sendPoints(ink, [[180, 140]], "pointerup", "touch");
+  await expect(ink).toHaveAttribute("data-stroke-count", "0");
+
+  await page.getByRole("button", { name: "Highlighter", exact: true }).click();
+  await sendPoints(ink, square, "pointerdown");
+  await page.clock.fastForward(1200);
+  await sendPoints(ink, [[180, 140]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  // This point is inside the 18-unit marker at the original dip, below the fitted square.
+  await expect.poll(() => hasInk(ink, [[230, 155]], 1)).toEqual([true]);
+});
+
+test("a pause in handwriting preserves every turn and allows the next freehand segment", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  await page.clock.install();
+  await sendPoints(
+    ink,
+    [
+      [140, 150],
+      [145, 130],
+      [151, 153],
+      [158, 133],
+      [163, 155],
+      [171, 131],
+      [177, 154],
+    ],
+    "pointerdown",
+  );
+  await page.clock.fastForward(1200);
+  await sendPoints(ink, [[196, 159]], "pointermove");
+  await sendPoints(ink, [[196, 159]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect
+    .poll(() =>
+      hasInk(ink, [
+        [145, 130],
+        [158, 133],
+        [171, 131],
+        [194, 159],
+      ]),
+    )
+    .toEqual([true, true, true, true]);
+});
+
+test("a toolbar height change at tablet width keeps the page zoom and position", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 1000 });
+  const ink = page.getByTestId("ink-canvas");
+  const zoom = page.getByRole("button", { name: "Zoom in", exact: true });
+  await zoom.click();
+  await zoom.click();
+  const before = await ink.boundingBox();
+  if (!before) {
+    throw new Error("Expected a visible zoomed page.");
+  }
+  const toolbar = page.locator(".nb-toolstrip");
+  const originalHeight = await toolbar.evaluate((element) => element.clientHeight);
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Whole stroke" })).toBeVisible();
+  await expect
+    .poll(() => toolbar.evaluate((element) => element.clientHeight))
+    .toBeLessThan(originalHeight);
+  await expect
+    .poll(async () => {
+      const after = await ink.boundingBox();
+      return after && [after.width, after.x, after.y].map(Math.round);
+    })
+    .toEqual([before.width, before.x, before.y].map(Math.round));
+});

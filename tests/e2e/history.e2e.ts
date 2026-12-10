@@ -26,8 +26,9 @@ async function editAndSearch(page: Page) {
   await expect(editor).toBeVisible();
   await expect(page).toHaveURL(editorUrl);
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await page.getByRole("textbox", { name: "Page text" }).fill(note);
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await sync(page);

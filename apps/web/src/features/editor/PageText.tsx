@@ -1,4 +1,10 @@
-import { type PageSize, paintText, textLineHeight } from "@caderno/document-model/render";
+import {
+  type PageSize,
+  pageTextFont,
+  paintText,
+  textLineHeight,
+  textLines,
+} from "@caderno/document-model/render";
 import type { TextBlock } from "@shared/notebook";
 import { useLayoutEffect, useRef } from "react";
 import { prepareCanvas } from "./paint";
@@ -17,23 +23,32 @@ export function PageText({ texts, size, color }: Props) {
     if (!element) {
       return;
     }
-    // Reserve a Retina bitmap only down to the last occupied line.
-    let bottom = 1;
-    for (const block of texts) {
-      bottom = Math.max(bottom, block.y + textLineHeight * block.text.split("\n").length);
+    const measure = element.getContext("2d");
+    if (!measure) {
+      return;
     }
-    const height = Math.min(size.height, Math.ceil(bottom));
-    element.style.height = `${height}px`;
-    const context = prepareCanvas(element, window.devicePixelRatio, {
-      width: size.width,
-      height,
-    });
     let current = true;
     function render() {
-      if (current) {
-        context.clearRect(0, 0, size.width, height);
-        paintText(context, texts, size, color);
+      if (!current || !element || !measure) {
+        return;
       }
+      // Keep the bitmap tall enough for soft-wrapped lines after font loading.
+      measure.font = pageTextFont;
+      let bottom = 1;
+      for (const block of texts) {
+        bottom = Math.max(
+          bottom,
+          block.y + textLineHeight * textLines(measure, block, size).length,
+        );
+      }
+      const height = Math.min(size.height, Math.ceil(bottom));
+      element.style.height = `${height}px`;
+      const context = prepareCanvas(element, window.devicePixelRatio, {
+        width: size.width,
+        height,
+      });
+      context.clearRect(0, 0, size.width, height);
+      paintText(context, texts, size, color);
     }
     render();
     if (!document.fonts.check('18px "Notebook Sans"')) {

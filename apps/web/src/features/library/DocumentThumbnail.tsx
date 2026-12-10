@@ -1,6 +1,18 @@
 import type { InkStroke, NotebookPage } from "@caderno/document-model";
+import { highlighterOpacity, renderedStroke } from "@caderno/document-model/render";
 import { displayStroke } from "@shared/notebook";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+
+function eraseMasks(stroke: InkStroke) {
+  const paths = new Map<number, string[]>();
+  for (const erasure of stroke.erasures ?? []) {
+    const subpaths = paths.get(erasure.radius) ?? [];
+    const points = erasure.points.map(({ x, y }) => `${x},${y}`).join(" ");
+    subpaths.push(`M${points}${erasure.points.length === 1 ? "l0 0" : ""}`);
+    paths.set(erasure.radius, subpaths);
+  }
+  return Array.from(paths, ([radius, subpaths]) => ({ radius, d: subpaths.join(" ") }));
+}
 
 function fitSketch(strokes: InkStroke[]) {
   let left = Infinity;
@@ -10,7 +22,7 @@ function fitSketch(strokes: InkStroke[]) {
 
   const paths = strokes.map((stroke) => {
     const coordinates = [];
-    for (const point of stroke.points) {
+    for (const point of renderedStroke(stroke).points) {
       left = Math.min(left, point.x - stroke.width);
       top = Math.min(top, point.y - stroke.width);
       right = Math.max(right, point.x + stroke.width);
@@ -25,15 +37,25 @@ function fitSketch(strokes: InkStroke[]) {
       width: stroke.width,
       color: displayStroke(stroke, "var(--paper-ink)").color,
       highlight: stroke.tool === "highlighter",
+      erasures: eraseMasks(stroke),
     };
   });
+
+  const bounds = {
+    x: left,
+    y: top,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top),
+  };
   return {
-    viewBox: `${left} ${top} ${Math.max(1, right - left)} ${Math.max(1, bottom - top)}`,
+    bounds,
+    viewBox: `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`,
     paths,
   };
 }
 
 function Sketch({ strokes }: { strokes: InkStroke[] }) {
+  const prefix = useId();
   const slot = useRef<SVGSVGElement>(null);
   const [sketch, setSketch] = useState<ReturnType<typeof fitSketch>>();
   useEffect(() => {
@@ -60,15 +82,34 @@ function Sketch({ strokes }: { strokes: InkStroke[] }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {sketch?.paths.map((path) => (
-        <path
-          key={path.id}
-          d={path.d}
-          stroke={path.color}
-          strokeWidth={path.width}
-          opacity={path.highlight ? 0.42 : 1}
-        />
-      ))}
+      {sketch?.paths.map((path, index) => {
+        const maskId = path.erasures.length ? `${prefix}-ink-${index}` : undefined;
+        return (
+          <Fragment key={path.id}>
+            {maskId && (
+              <mask id={maskId} maskUnits="userSpaceOnUse" {...sketch.bounds}>
+                <rect {...sketch.bounds} fill="white" />
+                {path.erasures.map(({ radius, d }) => (
+                  <path
+                    key={radius}
+                    d={d}
+                    fill="none"
+                    stroke="black"
+                    strokeWidth={2 * radius}
+                  />
+                ))}
+              </mask>
+            )}
+            <path
+              d={path.d}
+              stroke={path.color}
+              strokeWidth={path.width}
+              mask={maskId ? `url(#${maskId})` : undefined}
+              opacity={path.highlight ? highlighterOpacity : 1}
+            />
+          </Fragment>
+        );
+      })}
     </svg>
   );
 }

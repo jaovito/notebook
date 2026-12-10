@@ -5,14 +5,22 @@ import {
   regularPage,
 } from "@caderno/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
-import { bounded } from "./geometry";
+
+export function inkResolution(size: PageSize, resolution: number) {
+  // Bound the two full-page bitmaps together on iPad while retaining Retina detail.
+  return Math.min(
+    Math.max(1, resolution),
+    4096 / Math.max(size.width, size.height),
+    Math.sqrt((12 * 1024 * 1024) / (size.width * size.height)),
+  );
+}
 
 export function prepareCanvas(
   canvas: HTMLCanvasElement,
   resolution: number,
   size: PageSize = regularPage,
 ): CanvasRenderingContext2D {
-  const ratio = bounded(resolution, 1, 2);
+  const ratio = inkResolution(size, resolution);
   const width = Math.round(size.width * ratio);
   const height = Math.round(size.height * ratio);
   if (canvas.width !== width || canvas.height !== height) {

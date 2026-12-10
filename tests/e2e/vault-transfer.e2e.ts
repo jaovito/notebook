@@ -84,8 +84,9 @@ test("transfer opens the same annotated vault in another install and both can sy
     await safari.locator('input[type="file"]').setInputFiles(sample);
     await safari.getByRole("button", { name: /rotated-two-page/ }).tap();
     await safari.getByRole("button", { name: "Keyboard", exact: true }).press("Enter");
+    await safari.getByRole("button", { name: "Place text on page" }).press("Enter");
     await safari.getByRole("textbox", { name: "Page text" }).fill(note);
-    await safari.getByRole("button", { name: "Add text" }).press("Enter");
+    await safari.getByRole("button", { name: "Done" }).press("Enter");
     await safari.getByRole("button", { name: "Library", exact: true }).press("Enter");
     await sync(safari, "tap");
 

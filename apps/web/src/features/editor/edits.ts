@@ -1,15 +1,22 @@
 import type { InkStroke, NotebookPage, TextBlock } from "@shared/notebook";
-import { type Position, segmentsNear } from "./geometry";
+import type { Position } from "./geometry";
+import { type EraserMode, eraserPath, eraseStroke } from "./partial-eraser";
+
+export { type EraserMode, eraserRadius } from "./partial-eraser";
 
 interface Indexed<T> {
   index: number;
   value: T;
 }
 
+interface ErasedStroke extends Indexed<InkStroke> {
+  remaining: InkStroke | null;
+}
+
 export type Edit =
   | { kind: "draw"; stroke: InkStroke }
-  | { kind: "erase"; strokes: Indexed<InkStroke>[] }
-  | { kind: "text"; block: TextBlock };
+  | { kind: "erase"; strokes: ErasedStroke[] }
+  | { kind: "text"; block: TextBlock; previous?: Indexed<TextBlock> };
 
 export function applyEdit(page: NotebookPage, edit: Edit, reverse = false): NotebookPage {
   if (edit.kind === "draw") {
@@ -17,35 +24,53 @@ export function applyEdit(page: NotebookPage, edit: Edit, reverse = false): Note
     return { ...page, strokes: reverse ? strokes : [...strokes, edit.stroke] };
   }
   if (edit.kind === "text") {
+    const index = page.texts.findIndex((block) => block.id === edit.block.id);
     const texts = page.texts.filter((block) => block.id !== edit.block.id);
-    return { ...page, texts: reverse ? texts : [...texts, edit.block] };
-  }
-
-  const erased = new Set(edit.strokes.map(({ value }) => value.id));
-  const strokes = page.strokes.filter((stroke) => !erased.has(stroke.id));
-  if (reverse) {
-    for (const { index, value } of edit.strokes) {
-      strokes.splice(index, 0, value);
+    const block = reverse ? edit.previous?.value : edit.block;
+    if (block?.text) {
+      texts.splice(index < 0 ? (edit.previous?.index ?? texts.length) : index, 0, block);
     }
+    return { ...page, texts };
   }
-  return { ...page, strokes };
+
+  return { ...page, strokes: applyErasure(page.strokes, edit.strokes, reverse) };
 }
 
-function touchesStroke(path: Position[], stroke: InkStroke): boolean {
-  const tolerance = 9 + stroke.width / 2;
-  return stroke.points.some((current, index) => {
-    const previous = stroke.points[index - 1] ?? current;
-    return path.some((tip, i) =>
-      segmentsNear(previous, current, path[i - 1] ?? tip, tip, tolerance),
-    );
-  });
+function applyErasure(current: InkStroke[], erased: ErasedStroke[], reverse: boolean) {
+  const replacements = new Map(
+    erased.map(({ value, remaining }) => [value.id, remaining]),
+  );
+  if (!reverse) {
+    const strokes: InkStroke[] = [];
+    for (const stroke of current) {
+      const replacement = replacements.get(stroke.id);
+      if (replacement !== null) {
+        strokes.push(replacement ?? stroke);
+      }
+    }
+    return strokes;
+  }
+  const strokes = current.filter((stroke) => !replacements.has(stroke.id));
+  for (const { index, value } of erased) {
+    strokes.splice(index, 0, value);
+  }
+  return strokes;
 }
 
-export function eraseAt(strokes: InkStroke[], points: Position[]): Edit | undefined {
-  const removed: Indexed<InkStroke>[] = [];
+export function eraseAt(
+  strokes: readonly InkStroke[],
+  points: readonly Position[],
+  mode: EraserMode = "stroke",
+): Edit | undefined {
+  const path = eraserPath(points);
+  if (!path) {
+    return;
+  }
+  const removed: ErasedStroke[] = [];
   for (const [index, value] of strokes.entries()) {
-    if (touchesStroke(points, value)) {
-      removed.push({ index, value });
+    const remaining = eraseStroke(value, path, mode);
+    if (remaining !== undefined) {
+      removed.push({ index, value, remaining });
     }
   }
   if (removed.length) {

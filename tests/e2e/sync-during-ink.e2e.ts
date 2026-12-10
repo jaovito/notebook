@@ -57,8 +57,9 @@ test("a remote pull interrupted by pen input preserves the next local revision a
     await sync(b);
     await openPage(b);
     await b.getByRole("button", { name: "Keyboard", exact: true }).click();
+    await b.getByRole("button", { name: "Place text on page" }).press("Enter");
     await b.getByLabel("Page text").fill("Independent note on another device");
-    await b.getByRole("button", { name: "Add text", exact: true }).click();
+    await b.getByRole("button", { name: "Done", exact: true }).click();
     await expect(b.getByText("Saved on this device", { exact: true })).toBeVisible();
     await library(b);
     await sync(b);

@@ -28,16 +28,16 @@ async function inspectPixel(image: Locator, x: number, y: number) {
   );
 }
 
-async function markPage(page: Page) {
+async function drawLine(page: Page, from: number, to: number, y: number) {
   const surface = page.getByTestId("ink-canvas");
   const box = await surface.boundingBox();
   if (!box) {
     throw new Error("The page is not visible.");
   }
   for (const [type, fraction] of [
-    ["pointerdown", 0.5],
-    ["pointermove", 0.6],
-    ["pointerup", 0.6],
+    ["pointerdown", from],
+    ["pointermove", to],
+    ["pointerup", to],
   ] as const) {
     await surface.dispatchEvent(type, {
       bubbles: true,
@@ -49,10 +49,24 @@ async function markPage(page: Page) {
       buttons: type === "pointerup" ? 0 : 1,
       pressure: 1,
       clientX: box.x + box.width * fraction,
-      clientY: box.y + box.height * 0.24,
+      clientY: box.y + box.height * y,
     });
   }
-  await expect(surface).toHaveAttribute("data-stroke-count", "1");
+}
+
+// The rotated fixture fits a 768 × 512 writing page.
+const markerY = 0.5;
+const upperEdge = markerY - 5 / 512;
+const lowerEdge = markerY + 7 / 512;
+
+async function markPage(page: Page) {
+  await drawLine(page, 0.5, 0.6, 0.24);
+  await page.getByRole("button", { name: "Highlighter", exact: true }).click();
+  await drawLine(page, 0.7, 0.85, markerY);
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  await page.getByRole("button", { name: "Partial", exact: true }).click();
+  await drawLine(page, 0.72, 0.83, markerY + 13 / 512);
+  await expect(page.getByTestId("ink-canvas")).toHaveAttribute("data-stroke-count", "2");
   await expect(
     page.getByRole("status").filter({ hasText: "Saved on this device" }),
   ).toBeVisible();
@@ -72,13 +86,16 @@ test("rotated PDF annotations survive vault reload and preserve both source page
   await expect(background).toBeVisible();
   expect(await inspectPixel(background, 0.3, 0.3)).toEqual([0, 166, 0, 255]);
   expect(await inspectPixel(background, 0.55, 0.24)).toEqual([255, 255, 255, 255]);
+  const white = [255, 255, 255, 255];
+  expect(await inspectPixel(background, 0.78, upperEdge)).toEqual(white);
+  expect(await inspectPixel(background, 0.78, lowerEdge)).toEqual(white);
   await markPage(page);
 
   await page.reload();
   await page.getByRole("button", { name: "Type passphrase" }).click();
   await page.getByLabel("Vault passphrase").fill(phrase);
   await page.getByRole("button", { name: "Unlock vault" }).click();
-  await expect(page.getByTestId("ink-canvas")).toHaveAttribute("data-stroke-count", "1");
+  await expect(page.getByTestId("ink-canvas")).toHaveAttribute("data-stroke-count", "2");
   const pdf = await download(page, "Export PDF");
   expect(pdf.includes(Buffer.from("(Original vector text) Tj"))).toBe(true);
   expect(pdf.includes(Buffer.from("(Second source page) Tj"))).toBe(true);
@@ -97,6 +114,10 @@ test("rotated PDF annotations survive vault reload and preserve both source page
   await expect(background).toBeVisible();
   expect(await inspectPixel(background, 0.3, 0.3)).toEqual([0, 166, 0, 255]);
   expect(await inspectPixel(background, 0.55, 0.24)).toEqual([32, 34, 42, 255]);
+  const highlighted = await inspectPixel(background, 0.78, upperEdge);
+  expect(highlighted[0]).toBeGreaterThan(220);
+  expect(highlighted[2]).toBeLessThan(205);
+  expect(await inspectPixel(background, 0.78, lowerEdge)).toEqual(white);
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await annotated.getByRole("button", { name: "Details" }).click();
   await annotated.getByRole("button", { name: "Page 2", exact: true }).click();

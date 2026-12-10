@@ -12,12 +12,16 @@ export interface PaintContext {
   save(): void;
   restore(): void;
   beginPath(): void;
+  closePath(): void;
+  rect(x: number, y: number, width: number, height: number): void;
+  clip(fillRule: "evenodd"): void;
   arc(x: number, y: number, radius: number, start: number, end: number): void;
   fill(): void;
   fillRect(x: number, y: number, w: number, h: number): void;
   stroke(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
+  measureText(text: string): { width: number };
   fillText(text: string, x: number, y: number, maxWidth?: number): void;
 }
 
@@ -27,6 +31,88 @@ export interface PageSize {
 }
 export const regularPage: PageSize = { width: 768, height: 1024 };
 export const textLineHeight = 26;
+export const defaultTextColor = "#1d1d1f";
+export const highlighterOpacity = 0.42;
+// The document accepts coordinates within ±16384, plus the nib or eraser radius.
+export const inkClipExtent = 32768;
+
+type ErasePoint = Pick<InkPoint, "x" | "y">;
+export function forEachEraseSegment(
+  erasures: NonNullable<InkStroke["erasures"]>,
+  visit: (a: ErasePoint, b: ErasePoint, radius: number) => void,
+) {
+  for (const path of erasures) {
+    const first = path.points[0];
+    if (!first) {
+      continue;
+    }
+    let previous = first;
+    for (const point of path.points) {
+      if (point.x !== previous.x || point.y !== previous.y) {
+        visit(previous, point, path.radius);
+        previous = point;
+      }
+    }
+    if (previous === first) {
+      visit(first, first, path.radius);
+    }
+  }
+}
+
+function clipErasures(
+  context: PaintContext,
+  erasures: NonNullable<InkStroke["erasures"]>,
+) {
+  forEachEraseSegment(erasures, (a, b, radius) => {
+    context.beginPath();
+    context.rect(-inkClipExtent, -inkClipExtent, 2 * inkClipExtent, 2 * inkClipExtent);
+    if (a === b) {
+      context.moveTo(a.x + radius, a.y);
+      context.arc(a.x, a.y, radius, 0, 2 * Math.PI);
+    } else {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
+      context.moveTo(a.x + Math.cos(angle) * radius, a.y + Math.sin(angle) * radius);
+      context.arc(b.x, b.y, radius, angle, angle + Math.PI);
+      context.arc(a.x, a.y, radius, angle + Math.PI, angle + 2 * Math.PI);
+    }
+    context.closePath();
+    context.clip("evenodd");
+  });
+}
+
+// A spatial filter gives densely sampled, slow movements more stabilization.
+// Its offset from the Pencil is bounded by the radius even after a long or fast move.
+export function smoothInkPoint(
+  previous: InkPoint | undefined,
+  sample: InkPoint,
+  amount: number,
+): InkPoint {
+  if (!previous || amount === 0) {
+    return sample;
+  }
+  const dx = sample.x - previous.x;
+  const dy = sample.y - previous.y;
+  const distance = Math.hypot(dx, dy);
+  const gain = Math.max(0.15, distance / (distance + 6 * amount));
+  return { ...sample, x: previous.x + dx * gain, y: previous.y + dy * gain };
+}
+
+// Keep the source samples intact for subsequent edits. Legacy ink has no filter.
+export function renderedStroke(stroke: InkStroke): InkStroke {
+  const amount = stroke.smoothing?.amount;
+  if (!amount) {
+    return stroke;
+  }
+  const points: InkPoint[] = [];
+  for (const sample of stroke.points) {
+    points.push(smoothInkPoint(points.at(-1), sample, amount));
+  }
+  const end = stroke.points.at(-1);
+  if (end) {
+    points[points.length - 1] = end;
+  }
+  return { ...stroke, smoothing: undefined, points };
+}
 
 export function strokeWidthAt(stroke: InkStroke, point: InkPoint): number {
   return stroke.tool === "highlighter"
@@ -34,22 +120,67 @@ export function strokeWidthAt(stroke: InkStroke, point: InkPoint): number {
     : stroke.width * (0.45 + 1.1 * Math.max(0, Math.min(point.pressure, 1)));
 }
 
+export const pageTextFont = '18px "Notebook Sans", Arial, sans-serif';
+
+export function textWidth(block: TextBlock, size: PageSize) {
+  return Math.max(1, size.width - block.x - 24);
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function wrapParagraph(
+  context: PaintContext,
+  paragraph: string,
+  width: number,
+): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of paragraph.match(/\S+[^\S\n]*|[^\S\n]+/gu) ?? []) {
+    if (line && context.measureText((line + word).trimEnd()).width > width) {
+      lines.push(line);
+      line = "";
+    }
+    if (context.measureText(word.trimEnd()).width <= width) {
+      line += word;
+      continue;
+    }
+    for (const { segment } of graphemes.segment(word)) {
+      if (line && context.measureText(line + segment).width > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += segment;
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+
+export function textLines(context: PaintContext, block: TextBlock, size: PageSize) {
+  const paragraphs = block.text.split("\n");
+  if (!block.wrap) {
+    return paragraphs;
+  }
+  const width = textWidth(block, size);
+  return paragraphs.flatMap((paragraph) => wrapParagraph(context, paragraph, width));
+}
+
 export function paintText(
   context: PaintContext,
   texts: readonly TextBlock[],
   size: PageSize,
-  color = "#1d1d1f",
+  color = defaultTextColor,
 ): void {
   context.fillStyle = color;
-  context.font = '18px "Notebook Sans", Arial, sans-serif';
+  context.font = pageTextFont;
   context.textBaseline = "top";
   for (const block of texts) {
-    for (const [line, value] of block.text.split("\n").entries()) {
+    for (const [line, value] of textLines(context, block, size).entries()) {
       context.fillText(
         value,
         block.x,
         block.y + line * textLineHeight,
-        Math.max(1, size.width - block.x - 24),
+        block.wrap ? undefined : textWidth(block, size),
       );
     }
   }
@@ -88,7 +219,7 @@ function paintHighlight(context: PaintContext, stroke: InkStroke) {
     return;
   }
   context.save();
-  context.globalAlpha = 0.42;
+  context.globalAlpha = highlighterOpacity;
   context.fillStyle = stroke.color;
   context.strokeStyle = stroke.color;
   context.lineWidth = stroke.width;
@@ -112,10 +243,18 @@ function paintHighlight(context: PaintContext, stroke: InkStroke) {
 }
 
 export function paintStroke(context: PaintContext, stroke: InkStroke) {
-  if (stroke.tool === "highlighter") {
-    paintHighlight(context, stroke);
+  const rendered = renderedStroke(stroke);
+  if (stroke.erasures?.length) {
+    context.save();
+    clipErasures(context, stroke.erasures);
+  }
+  if (rendered.tool === "highlighter") {
+    paintHighlight(context, rendered);
   } else {
-    paintInk(context, stroke);
+    paintInk(context, rendered);
+  }
+  if (stroke.erasures?.length) {
+    context.restore();
   }
 }
 

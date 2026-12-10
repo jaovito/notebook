@@ -1,0 +1,75 @@
+import { expect, test } from "bun:test";
+import { recognizeShape, shapePoints } from "./shapes";
+
+function stroke(...coordinates: [number, number][]) {
+  return coordinates.map(([x, y]) => ({ x, y, pressure: 0.6 }));
+}
+
+test("a rough square snaps to equal perpendicular sides and can rotate or scale before lift", () => {
+  const original = stroke(
+    [10, 10],
+    [57, 14],
+    [111, 13],
+    [108, 65],
+    [114, 107],
+    [55, 111],
+    [8, 105],
+    [11, 45],
+    [10, 11],
+  );
+  const square = recognizeShape(original);
+  expect(square?.kind).toBe("square");
+  if (!square) {
+    throw new Error("Expected a square.");
+  }
+  const clean = shapePoints(square, square.tip);
+  expect(clean).toHaveLength(5);
+  expect(clean[0]).toEqual(clean.at(-1));
+  const [a, b, c] = clean;
+  if (!a || !b || !c) {
+    throw new Error("Expected square corners.");
+  }
+  expect(a.y).toBeCloseTo(b.y, 5);
+  expect(b.x).toBeCloseTo(c.x, 5);
+  expect(b.x - a.x).toBeCloseTo(c.y - b.y, 5);
+  const { x, y } = square.center;
+  const transformed = shapePoints(square, {
+    x: x - 2 * (square.tip.y - y),
+    y: y + 2 * (square.tip.x - x),
+  });
+  expect(transformed[0]?.x).toBeCloseTo(x - 2 * (a.y - y), 5);
+  expect(transformed[0]?.y).toBeCloseTo(y + 2 * (a.x - x), 5);
+  expect(original.at(-1)?.x).toBe(10);
+});
+
+test("recognition accepts triangles, rectangles drawn from the middle of a side, ellipses and lines", () => {
+  expect(recognizeShape(stroke([50, 0], [100, 80], [0, 80], [50, 0]))?.kind).toBe(
+    "triangle",
+  );
+  expect(
+    recognizeShape(stroke([80, 0], [132, 0], [132, 60], [0, 60], [0, 0], [80, 0]))?.kind,
+  ).toBe("rectangle");
+  for (const [ry, kind] of [
+    [65, "circle"],
+    [30, "ellipse"],
+  ] as const) {
+    const points = Array.from({ length: 71 }, (_, i) => ({
+      x: 90 + 65 * Math.cos((i * Math.PI) / 35),
+      y: 100 + ry * Math.sin((i * Math.PI) / 35),
+      pressure: 0.5,
+    }));
+    expect(recognizeShape(points)?.kind).toBe(kind);
+  }
+  expect(recognizeShape(stroke([0, 0], [30, 13], [63, 23], [91, 34]))?.kind).toBe("line");
+});
+
+test("handwriting, crossed loops, a pause on a dot and a small letter are left as freehand", () => {
+  expect(recognizeShape(stroke([1, 1], [1, 1]))).toBeUndefined();
+  expect(recognizeShape(stroke([0, 0], [9, 0], [9, 9], [0, 9], [0, 0]))).toBeUndefined();
+  expect(
+    recognizeShape(stroke([5, 5], [90, 75], [10, 75], [90, 5], [5, 5])),
+  ).toBeUndefined();
+  expect(
+    recognizeShape(stroke([0, 80], [28, 0], [18, 65], [45, 35], [60, 80], [76, 50])),
+  ).toBeUndefined();
+});

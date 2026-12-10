@@ -19,8 +19,9 @@ async function createNote(page: Page, note: typeof confirmed) {
   await page.getByRole("button", { name: "Create document" }).click();
   await page.getByRole("button", { name: new RegExp(note.title) }).click();
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await page.getByRole("textbox", { name: "Page text" }).fill(note.text);
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
   const documentId = new URL(page.url()).hash.split("/")[2];
   expect(documentId).toMatch(/^[a-f0-9-]{36}$/);

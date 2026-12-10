@@ -1,14 +1,13 @@
 import type { PageSize } from "@caderno/document-model/render";
-import { paintInk } from "@caderno/document-model/render";
+import { paintInk, smoothInkPoint } from "@caderno/document-model/render";
 import {
   defaultHighlighterColor,
-  defaultPenColor,
   displayStroke,
   type InkPoint,
   type InkStroke,
   type NotebookPage,
 } from "@shared/notebook";
-import { type Edit, eraseAt } from "./edits";
+import { type Edit, type EraserMode, eraseAt, eraserRadius } from "./edits";
 import {
   bounded,
   fitView,
@@ -20,7 +19,9 @@ import {
   type View,
   zoomView,
 } from "./geometry";
-import { prepareCanvas } from "./paint";
+import { LiveHighlighter } from "./live-highlighter";
+import { inkResolution, prepareCanvas } from "./paint";
+import { ShapeGesture } from "./shape-gesture";
 
 export type Tool = "pen" | "highlighter" | "eraser";
 export type Mode = "write" | "navigate" | "text";
@@ -58,6 +59,12 @@ interface SurfaceOptions {
   sheet: HTMLDivElement;
   live: HTMLCanvasElement;
   tool: () => Tool;
+  penColor: () => string;
+  smoothing: () => number;
+  eraserMode: () => EraserMode;
+  resolutionChanged: (resolution: number) => void;
+  previewErase: (points: readonly Position[]) => void;
+  endErasePreview: () => void;
   palette: () => { paperInk: string | undefined; accent: string };
   mode: () => Mode;
   page: () => NotebookPage;
@@ -70,6 +77,10 @@ interface SurfaceOptions {
 interface ActiveStroke {
   pointerId: number;
   stroke: InkStroke;
+  preview: InkStroke;
+  highlighter?: LiveHighlighter;
+  shapeGesture?: ShapeGesture;
+  eraserMode: EraserMode;
   tool: Tool;
   startTime: number;
   painted: number;
@@ -87,6 +98,8 @@ export class InkSurface {
   private rect: DOMRect;
   private view: View;
   private active: ActiveStroke | undefined;
+  private resolution: number;
+  private resizeTimer = 0;
   private frame = 0;
   readonly stats: DeviceStats;
 
@@ -95,7 +108,9 @@ export class InkSurface {
     this.rect = stage.getBoundingClientRect();
     this.view = fitView(this.rect, 0, options.size);
     this.stats = stats;
-    this.context = prepareCanvas(live, window.devicePixelRatio, options.size);
+    this.resolution = this.targetResolution();
+    this.context = prepareCanvas(live, this.resolution, options.size);
+    options.resolutionChanged(this.resolution);
     sheet.style.transform = sheetTransform(this.view);
 
     const passive = { signal: this.abort.signal };
@@ -107,6 +122,7 @@ export class InkSurface {
     stage.addEventListener("wheel", this.wheel, { ...passive, passive: false });
     window.addEventListener("blur", this.reset, passive);
     window.addEventListener("pagehide", this.reset, passive);
+    this.watchPixelRatio();
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -123,8 +139,19 @@ export class InkSurface {
         return;
       }
       this.interrupt();
+      const oldRect = this.rect;
       this.rect = rect;
-      this.view = fitView(rect, this.view.quarterTurns, options.size);
+      this.view =
+        rect.width === oldRect.width
+          ? frameView(
+              {
+                ...this.view,
+                x: this.view.x + oldRect.left - rect.left,
+                y: this.view.y + oldRect.top - rect.top,
+              },
+              rect,
+            )
+          : fitView(rect, this.view.quarterTurns, options.size);
       this.showView(true);
     });
     this.observer.observe(stage);
@@ -136,6 +163,7 @@ export class InkSurface {
   }
 
   private clearInput() {
+    this.active?.shapeGesture?.cancelTimer();
     this.active = undefined;
     this.contacts.clear();
     cancelAnimationFrame(this.frame);
@@ -148,13 +176,37 @@ export class InkSurface {
       this.finish();
     } else {
       this.clearInput();
+      this.options.endErasePreview();
     }
   }
 
   destroy() {
     this.abort.abort();
     this.observer.disconnect();
+    window.clearTimeout(this.resizeTimer);
+    this.options.endErasePreview();
     this.clearInput();
+  }
+
+  revealTextCaret(point: Position) {
+    const viewport = window.visualViewport;
+    if (!viewport || this.options.mode() !== "text") {
+      return;
+    }
+    const stage = this.options.stage.getBoundingClientRect();
+    const transform = new DOMMatrix(this.options.sheet.style.transform);
+    const caret = transform.transformPoint(point);
+    const top = Math.max(viewport.offsetTop, stage.top) - stage.top + 12;
+    const bottom =
+      Math.min(viewport.offsetTop + viewport.height, stage.bottom) - stage.top - 12;
+    if (bottom <= top) {
+      return;
+    }
+    const delta = bounded(caret.y, top, bottom) - caret.y;
+    if (delta) {
+      this.view = { ...this.view, y: this.view.y + delta };
+      this.showView(false);
+    }
   }
 
   zoom(factor: number) {
@@ -184,7 +236,37 @@ export class InkSurface {
     this.options.sheet.style.transform = sheetTransform(this.view);
     if (report) {
       this.options.zoomChanged(Math.round(this.view.scale * 100));
+      this.scheduleResolution();
     }
+  }
+
+  private targetResolution() {
+    const scale = Math.ceil(window.devicePixelRatio * this.view.scale * 4) / 4;
+    return inkResolution(this.options.size, scale);
+  }
+
+  private watchPixelRatio = () => {
+    window
+      .matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+      .addEventListener("change", this.watchPixelRatio, {
+        once: true,
+        signal: this.abort.signal,
+      });
+    this.scheduleResolution();
+  };
+
+  private scheduleResolution() {
+    window.clearTimeout(this.resizeTimer);
+    if (this.targetResolution() === this.resolution) {
+      return;
+    }
+    this.resizeTimer = window.setTimeout(() => {
+      if (!this.active) {
+        this.resolution = this.targetResolution();
+        prepareCanvas(this.options.live, this.resolution, this.options.size);
+        this.options.resolutionChanged(this.resolution);
+      }
+    }, 100);
   }
 
   private down = (event: PointerEvent) => {
@@ -210,25 +292,37 @@ export class InkSurface {
     event.preventDefault();
     this.contacts.clear();
     this.stats.penContacts++;
+    this.startStroke(event);
+    this.capture(event);
+    this.sample(event);
+  };
+
+  private startStroke(event: PointerEvent) {
     const tool = this.options.tool();
     const highlight = tool === "highlighter";
+    const amount = tool === "eraser" ? 0 : this.options.smoothing();
+    const stroke: InkStroke = {
+      id: crypto.randomUUID(),
+      tool: highlight ? "highlighter" : "pen",
+      color: highlight ? defaultHighlighterColor : this.options.penColor(),
+      width: highlight ? 18 : 3.2,
+      ...(amount > 0 && { smoothing: { version: 1, amount } }),
+      points: [],
+    };
     this.active = {
       tool,
       pointerId: event.pointerId,
       startTime: event.timeStamp,
       painted: 0,
-      stroke: {
-        id: crypto.randomUUID(),
-        tool: highlight ? "highlighter" : "pen",
-        color: highlight ? defaultHighlighterColor : defaultPenColor,
-        width: highlight ? 18 : 3.2,
-        points: [],
-      },
+      stroke,
+      preview: amount > 0 ? { ...stroke, points: [] } : stroke,
+      ...(highlight && { highlighter: new LiveHighlighter() }),
+      ...(tool === "pen" && {
+        shapeGesture: new ShapeGesture(stroke, this.view.scale, this.requestDraw),
+      }),
+      eraserMode: this.options.eraserMode(),
     };
-    this.options.live.style.opacity = highlight ? "0.42" : "1";
-    this.capture(event);
-    this.sample(event);
-  };
+  }
 
   private capture(event: PointerEvent) {
     if (this.options.stage.hasPointerCapture(event.pointerId)) {
@@ -266,6 +360,10 @@ export class InkSurface {
       };
       this.stats.confirmedSamples++;
       this.stats.maximumPressure = Math.max(this.stats.maximumPressure, point.pressure);
+      active.shapeGesture?.update(point);
+      if (active.shapeGesture?.recognized) {
+        continue;
+      }
       const previous = active.stroke.points.at(-1);
       if (
         previous?.x !== point.x ||
@@ -275,12 +373,25 @@ export class InkSurface {
         previous.tiltY !== point.tiltY
       ) {
         active.stroke.points.push(point);
+        if (active.stroke.smoothing) {
+          active.preview.points.push(
+            smoothInkPoint(
+              active.preview.points.at(-1),
+              point,
+              active.stroke.smoothing.amount,
+            ),
+          );
+        }
       }
     }
+    this.requestDraw();
+  }
+
+  private requestDraw = () => {
     if (!this.frame) {
       this.frame = requestAnimationFrame(this.drawPending);
     }
-  }
+  };
 
   private drawPending = () => {
     this.frame = 0;
@@ -289,20 +400,34 @@ export class InkSurface {
       return;
     }
     if (active.tool === "eraser") {
+      if (
+        active.eraserMode === "partial" &&
+        active.painted < active.stroke.points.length
+      ) {
+        this.options.previewErase(
+          active.stroke.points.slice(Math.max(0, active.painted - 1)),
+        );
+      }
       const tip = active.stroke.points.at(-1);
       this.context.clearRect(0, 0, this.options.size.width, this.options.size.height);
       if (tip) {
         this.context.beginPath();
-        this.context.arc(tip.x, tip.y, 9, 0, Math.PI * 2);
+        this.context.arc(tip.x, tip.y, eraserRadius, 0, Math.PI * 2);
         this.context.strokeStyle = this.options.palette().accent;
         this.context.lineWidth = 2;
         this.context.stroke();
       }
+    } else if (active.highlighter) {
+      active.highlighter.draw(this.context, active.preview, active.painted);
     } else {
+      const shape = active.shapeGesture?.stroke();
+      if (shape) {
+        this.context.clearRect(0, 0, this.options.size.width, this.options.size.height);
+      }
       paintInk(
         this.context,
-        displayStroke(active.stroke, this.options.palette().paperInk),
-        active.painted,
+        displayStroke(shape ?? active.preview, this.options.palette().paperInk),
+        shape ? 0 : active.painted,
       );
     }
     active.painted = active.stroke.points.length;
@@ -356,28 +481,35 @@ export class InkSurface {
   private up = (event: PointerEvent) => {
     if (this.active?.pointerId === event.pointerId) {
       this.sample(event);
-      this.finish();
+      this.finish(true);
     }
     if (this.contacts.delete(event.pointerId)) {
       this.showView(true);
     }
   };
 
-  private finish() {
+  private finish(acceptShape = false) {
     const active = this.active;
     if (!active) {
       return;
     }
     this.clearInput();
+    this.scheduleResolution();
     if (active.stroke.points.length === 0) {
       return;
     }
     const change: Edit | undefined =
       active.tool === "eraser"
-        ? eraseAt(this.options.page().strokes, active.stroke.points)
-        : { kind: "draw", stroke: active.stroke };
+        ? eraseAt(this.options.page().strokes, active.stroke.points, active.eraserMode)
+        : {
+            kind: "draw",
+            stroke: (acceptShape && active.shapeGesture?.stroke()) || active.stroke,
+          };
     if (change) {
       this.options.commit(change);
+    }
+    if (active.tool === "eraser") {
+      this.options.endErasePreview();
     }
   }
 

@@ -11,18 +11,30 @@ const point = z.object({
 });
 const identifier = z.string().min(1).max(128);
 const title = z.string().trim().min(1).max(180);
+const erasePath = z.object({
+  radius: z.number().positive().max(80),
+  points: z
+    .array(z.object({ x: coordinate, y: coordinate }))
+    .nonempty()
+    .max(100000),
+});
 const stroke = z.object({
   id: identifier,
   tool: z.enum(["pen", "highlighter"]),
   color: z.string().regex(/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i),
   width: z.number().positive().max(80),
+  smoothing: z
+    .object({ version: z.literal(1), amount: z.number().min(0).max(1) })
+    .optional(),
   points: z.array(point).nonempty().max(100000),
+  erasures: z.array(erasePath).max(100000).optional(),
 });
 const textBlock = z.object({
   id: identifier,
   x: coordinate,
   y: coordinate,
   text: z.string().max(32000),
+  wrap: z.literal(true).optional(),
 });
 
 function uniqueIds(rows: { id: string }[]) {

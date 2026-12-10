@@ -1,17 +1,21 @@
-import {
-  type PageSize,
-  regularPage,
-  textLineHeight,
-} from "@caderno/document-model/render";
+import { type PageSize, regularPage } from "@caderno/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { EditorHeader } from "./EditorHeader";
 import { applyEdit, type Edit } from "./edits";
+import type { Position } from "./geometry";
 import { Icon } from "./Icon";
+import { InkControls, readInkSettings } from "./InkControls";
+import { InlinePageText, TextActions, useInlineText } from "./InlinePageText";
 import { InkLayer } from "./ink-layer";
 import { PageList, usePanel } from "./PageList";
-import { PageText } from "./PageText";
 import { exportPage, prepareCanvas } from "./paint";
 import { emptyStats, InkSurface, type Mode, type Tool } from "./surface";
 import { installTouchGuard } from "./touch-guard";
@@ -33,9 +37,10 @@ interface EditorProps {
 }
 
 const gestureInstructions = {
-  write: "Write with your pen. Finger and palm input is locked.",
+  write:
+    "Touch is locked. With Pen, hold at the end of a shape, then drag to resize or rotate.",
   navigate: "Drag to pan. Pinch to zoom.",
-  text: "Add text with the keyboard.",
+  text: "Tap the page to type or select existing text to edit.",
   quarantine: "Lift your fingers to enable navigation.",
 } as const;
 
@@ -103,7 +108,6 @@ function PageWorkspace({
   const live = useRef<HTMLCanvasElement>(null);
   const background = useRef<HTMLImageElement>(null);
   const switcher = useRef<HTMLButtonElement>(null);
-  const textarea = useRef<HTMLTextAreaElement>(null);
   const surface = useRef<InkSurface | null>(null);
   const past = useRef<Edit[]>([]);
   const future = useRef<Edit[]>([]);
@@ -112,6 +116,10 @@ function PageWorkspace({
   const committedInk = useRef<InkLayer | null>(null);
   const [textColor, setTextColor] = useState<string>();
   const [tool, selectTool] = useState<Tool>(currentTool);
+  const [inkSettings, setInkSettings] = useState(() =>
+    readInkSettings(readPreference("notebook.editor.ink")),
+  );
+  const activeSettings = useRef(inkSettings);
   const [mode, selectMode] = useState<Mode>("write");
   const [waitingForTouch, setWaitingForTouch] = useState(false);
   const displayedMode = waitingForTouch ? "quarantine" : mode;
@@ -134,27 +142,26 @@ function PageWorkspace({
 
   const commit = useRef<(edit: Edit) => void>(() => {});
 
+  const textEditor = useInlineText(latest, commit);
+  const finishDraft = textEditor.finish;
+  const revealText = useCallback(
+    (position: Position) => surface.current?.revealTextCaret(position),
+    [],
+  );
+
   const onChangeRef = useRef(onChange);
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
   useLayoutEffect(() => {
-    if (!ink.current) {
-      return;
-    }
-    const layer = new InkLayer(
-      prepareCanvas(ink.current, window.devicePixelRatio, pageSize),
-      pageSize,
-    );
-    committedInk.current = layer;
     function updatePalette() {
       const style = getComputedStyle(document.documentElement);
       const paperInk = backgroundImageUrl
         ? undefined
         : style.getPropertyValue("--paper-ink").trim();
       palette.current = { paperInk, accent: style.getPropertyValue("--accent").trim() };
-      layer.show(latest.current.strokes, paperInk);
+      committedInk.current?.show(latest.current.strokes, paperInk);
       setTextColor(paperInk);
     }
     updatePalette();
@@ -163,11 +170,8 @@ function PageWorkspace({
       attributes: true,
       attributeFilter: ["data-theme"],
     });
-    return () => {
-      observer.disconnect();
-      committedInk.current = null;
-    };
-  }, [pageSize, backgroundImageUrl]);
+    return () => observer.disconnect();
+  }, [backgroundImageUrl]);
 
   useLayoutEffect(() => {
     if (localSnapshots.current.has(page)) {
@@ -205,6 +209,7 @@ function PageWorkspace({
       return;
     }
     function changeMode(next: Mode) {
+      finishDraft(true);
       surface.current?.interrupt();
       selectedMode.current = next;
       selectMode(next);
@@ -215,6 +220,19 @@ function PageWorkspace({
       sheet: sheet.current,
       live: live.current,
       tool: () => selectedTool.current,
+      penColor: () => activeSettings.current.penColor,
+      smoothing: () => activeSettings.current.smoothing,
+      eraserMode: () => activeSettings.current.eraserMode,
+      previewErase: (points) => committedInk.current?.previewErase(points),
+      endErasePreview: () => committedInk.current?.endErasePreview(),
+      resolutionChanged: (resolution) => {
+        if (ink.current) {
+          const context = prepareCanvas(ink.current, resolution, pageSize);
+          const layer = new InkLayer(context, pageSize);
+          committedInk.current = layer;
+          layer.show(latest.current.strokes, palette.current.paperInk);
+        }
+      },
       palette: () => palette.current,
       mode: () => selectedMode.current,
       page: () => latest.current,
@@ -242,8 +260,9 @@ function PageWorkspace({
       removeGuard();
       engine.destroy();
       surface.current = null;
+      committedInk.current = null;
     };
-  }, [pageSize]);
+  }, [pageSize, finishDraft]);
 
   useEffect(() => {
     if (!showDiagnostics) {
@@ -256,6 +275,7 @@ function PageWorkspace({
   }, [showDiagnostics]);
 
   function changeMode(next: Mode) {
+    finishDraft(true);
     surface.current?.interrupt();
     selectedMode.current = next;
     selectMode(next);
@@ -286,29 +306,8 @@ function PageWorkspace({
     }
   }
 
-  function startText() {
-    flushSync(() => changeMode("text"));
-    textarea.current?.focus();
-  }
-
-  function finishText(accept: boolean) {
-    const text = textarea.current?.value.trim();
-    textarea.current?.blur();
-    if (accept && text) {
-      const previous = latest.current.texts.at(-1);
-      const y = previous
-        ? previous.y + textLineHeight * (previous.text.split("\n").length + 1)
-        : 84;
-      commit.current({
-        kind: "text",
-        block: {
-          id: crypto.randomUUID(),
-          text,
-          x: Math.min(56, pageSize.width * 0.08),
-          y: Math.min(y, Math.max(8, pageSize.height - 64)),
-        },
-      });
-    }
+  function exitText(accept: boolean) {
+    finishDraft(accept);
     changeMode("write");
   }
 
@@ -354,7 +353,11 @@ function PageWorkspace({
         pageTitle={page.title}
         documentTitle={documentTitle}
         saveStatus={saveStatus}
-        onClose={onClose}
+        editingText={Boolean(textEditor.draft)}
+        onClose={() => {
+          finishDraft(true);
+          onClose();
+        }}
         onExportPng={exportImage}
         onExportPdf={onExportPdf}
         pages={
@@ -404,7 +407,11 @@ function PageWorkspace({
               </span>
             </button>
           ))}
-          <button type="button" aria-pressed={mode === "text"} onClick={startText}>
+          <button
+            type="button"
+            aria-pressed={mode === "text"}
+            onClick={() => changeMode("text")}
+          >
             <Icon name="keyboard" />
             <span>Keyboard</span>
           </button>
@@ -429,6 +436,19 @@ function PageWorkspace({
             <Icon name="redo" />
           </button>
         </div>
+        {mode === "text" ? (
+          <TextActions onExit={exitText} />
+        ) : (
+          <InkControls
+            tool={tool}
+            settings={inkSettings}
+            onChange={(settings) => {
+              activeSettings.current = settings;
+              setInkSettings(settings);
+              setPreference("notebook.editor.ink", JSON.stringify(settings));
+            }}
+          />
+        )}
         <div className="nb-zoom-tools">
           <button
             type="button"
@@ -469,7 +489,10 @@ function PageWorkspace({
             pages={pages}
             selected={page.id}
             open={showPages}
-            onSelectPage={onSelectPage}
+            onSelectPage={(id) => {
+              finishDraft(true);
+              onSelectPage(id);
+            }}
             onClose={() => setShowPages(false)}
           />
         )}
@@ -507,7 +530,15 @@ function PageWorkspace({
                 width={Math.ceil(pageSize.width)}
                 height={Math.ceil(pageSize.height)}
               />
-              <PageText texts={page.texts} size={pageSize} color={textColor} />
+              <InlinePageText
+                texts={page.texts}
+                size={pageSize}
+                color={textColor}
+                editor={textEditor}
+                enabled={mode === "text"}
+                onExit={exitText}
+                onReveal={revealText}
+              />
             </div>
           </div>
         </div>
@@ -534,36 +565,6 @@ function PageWorkspace({
         {lockLabels[displayedMode]}
       </button>
 
-      {mode === "text" && (
-        <form
-          className="nb-text-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            finishText(true);
-          }}
-        >
-          <label htmlFor="nb-page-text">Page text</label>
-          <textarea
-            id="nb-page-text"
-            ref={textarea}
-            maxLength={4000}
-            rows={4}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                finishText(false);
-              }
-            }}
-          />
-          <div>
-            <button type="button" onClick={() => finishText(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="nb-primary">
-              Add text
-            </button>
-          </div>
-        </form>
-      )}
       {showDiagnostics && (
         <aside className="nb-diagnostics" aria-label="Input diagnostics">
           <h2>Input diagnostics</h2>

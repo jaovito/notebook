@@ -43,8 +43,9 @@ test("an encrypted archive restores editable pending notes and immutable PDF byt
   await page.locator('input[type="file"]').setInputFiles(fixture);
   await page.getByRole("button", { name: /rotated-two-page/ }).click();
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await page.getByRole("textbox", { name: "Page text" }).fill(note);
-  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
   const original = await editable(page);

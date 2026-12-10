@@ -1,9 +1,11 @@
 import {
+  highlighterOpacity,
   type Matrix,
   maximumPdfPages,
   type PageSize,
   paintText,
   regularPage,
+  renderedStroke,
   strokeWidthAt,
 } from "@caderno/document-model/render";
 import type { InkStroke, NotebookPage } from "@shared/notebook";
@@ -25,6 +27,7 @@ import {
   setStrokingRgbColor,
   stroke,
 } from "pdf-lib";
+import { clipErasedInk } from "./ink-clip";
 import { loadPdf, type PdfSession } from "./load-pdf";
 
 function strokeColor(color: string) {
@@ -79,13 +82,16 @@ async function drawVector(target: PDFPage, mark: InkStroke, signal?: AbortSignal
   }
   const { alpha, channels } = strokeColor(mark.color);
   const highlight = mark.tool === "highlighter";
-  const opacity = highlight ? 0.42 * alpha : alpha;
+  const opacity = highlight ? highlighterOpacity * alpha : alpha;
   target.pushOperators(
     pushGraphicsState(),
     setLineCap(LineCapStyle.Round),
     setLineJoin(LineJoinStyle.Round),
     setStrokingRgbColor(...channels),
   );
+  if (mark.erasures?.length) {
+    clipErasedInk(target, mark.erasures);
+  }
   if (opacity < 1) {
     const state = target.node.newExtGState(
       "Ink",
@@ -201,7 +207,7 @@ async function assemble(
     }
     target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...matrix));
     for (const mark of page.strokes) {
-      await drawVector(target, mark, signal);
+      await drawVector(target, renderedStroke(mark), signal);
     }
     await drawTextLayer(target, page, size);
     target.pushOperators(popGraphicsState());

@@ -9,6 +9,7 @@ interface Props {
   pageTitle: string;
   documentTitle: string | undefined;
   saveStatus: string;
+  editingText: boolean;
   onClose: () => void;
   onExportPng: () => void;
   onExportPdf: (() => void) | undefined;
@@ -21,6 +22,7 @@ export function EditorHeader({
   pageTitle,
   documentTitle,
   saveStatus,
+  editingText,
   onClose,
   onExportPng,
   onExportPdf,
@@ -28,6 +30,7 @@ export function EditorHeader({
   inspector,
   diagnostics,
 }: Props) {
+  const status = editingText ? "Editing text…" : saveStatus;
   return (
     <header className="nb-editor-header">
       <button type="button" className="nb-back" onClick={onClose}>
@@ -49,8 +52,8 @@ export function EditorHeader({
         <h1>{documentTitle ?? pageTitle}</h1>
         {documentTitle && <h2>{pageTitle}</h2>}
       </div>
-      <span className="nb-status" role="status" data-state={saveStatus}>
-        {saveStatus}
+      <span className="nb-status" role="status" data-state={status}>
+        {status}
       </span>
       {inspector && (
         <button

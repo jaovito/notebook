@@ -1,0 +1,171 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { signIn, sync } from "./support/browser-vault";
+import { isolatedSyncServer } from "./support/sync-server";
+
+type PencilEvent = "pointerdown" | "pointermove" | "pointerup" | "pointercancel";
+
+async function pencil(canvas: Locator, type: PencilEvent, x: number, y: number) {
+  const bounds = await canvas.boundingBox();
+  if (!bounds) {
+    throw new Error("Expected a visible practice page.");
+  }
+  const lifted = type === "pointerup" || type === "pointercancel";
+  await canvas.dispatchEvent(type, {
+    bubbles: true,
+    pointerType: "pen",
+    pointerId: 3,
+    button: 0,
+    buttons: lifted ? 0 : 1,
+    pressure: lifted ? 0 : 0.7,
+    clientX: bounds.x + (x * bounds.width) / 768,
+    clientY: bounds.y + (y * bounds.height) / 1024,
+  });
+}
+
+function sample(canvas: Locator, xs: number[], y: number) {
+  return canvas.evaluate(
+    (element, positions) => {
+      const layer = element as HTMLCanvasElement;
+      const ctx = layer.getContext("2d");
+      if (!ctx) {
+        throw new Error("Expected an ink canvas.");
+      }
+      const opacity = Number(getComputedStyle(layer).opacity);
+      return positions.xs.map((x) => {
+        const pixel = ctx.getImageData(
+          Math.floor((x * layer.width) / 768),
+          Math.floor((positions.y * layer.height) / 1024),
+          1,
+          1,
+        ).data;
+        return [pixel[0], pixel[1], pixel[2], Math.round((pixel[3] ?? 0) * opacity)];
+      });
+    },
+    { xs, y },
+  );
+}
+
+async function openPracticePage(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open practice page" }).click();
+}
+
+test("partial erasing previews the cut and restores the original colored ink on undo", async ({
+  page,
+}) => {
+  await openPracticePage(page);
+  const canvas = page.getByTestId("ink-canvas");
+  const color = page.getByRole("button", { name: "Violet", exact: true });
+  await color.click();
+  await page.getByLabel("Smoothing").selectOption({ label: "Strong" });
+  await pencil(canvas, "pointerdown", 150, 185);
+  await pencil(canvas, "pointermove", 320, 185);
+  await pencil(canvas, "pointerup", 320, 185);
+  const violet = [115, 64, 209, 255];
+  const xs = [165, 230, 305];
+  await expect.poll(() => sample(canvas, xs, 185)).toEqual([violet, violet, violet]);
+
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  await page.getByRole("button", { name: "Partial", exact: true }).click();
+  await pencil(canvas, "pointerdown", 230, 170);
+  await pencil(canvas, "pointermove", 230, 200);
+  const cut = [violet, [0, 0, 0, 0], violet];
+  await expect.poll(() => sample(canvas, xs, 185)).toEqual(cut);
+  await pencil(canvas, "pointercancel", 230, 200);
+  await expect.poll(() => sample(canvas, xs, 185)).toEqual([violet, violet, violet]);
+
+  await pencil(canvas, "pointerdown", 230, 170);
+  await pencil(canvas, "pointerup", 230, 200);
+  await expect.poll(() => sample(canvas, xs, 185)).toEqual(cut);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => sample(canvas, xs, 185)).toEqual([violet, violet, violet]);
+  await page.getByRole("button", { name: "Whole stroke" }).click();
+  await pencil(canvas, "pointerdown", 230, 185);
+  await pencil(canvas, "pointerup", 230, 185);
+  await expect(canvas).toHaveAttribute("data-stroke-count", "0");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open practice page" }).click();
+  await expect(page.getByRole("button", { name: "Whole stroke" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Pen", exact: true }).click();
+  await expect(color).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Smoothing")).toHaveValue("1");
+});
+
+test("a slow highlighter pass has uniform opacity during writing and after lifting", async ({
+  page,
+}) => {
+  await openPracticePage(page);
+  const canvas = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.getByRole("button", { name: "Highlighter", exact: true }).click();
+  await pencil(canvas, "pointerdown", 150, 180);
+  for (let x = 152; x <= 190; x += 2) {
+    await pencil(canvas, "pointermove", x, 180);
+  }
+  for (let x = 188; x >= 172; x -= 2) {
+    await pencil(canvas, "pointermove", x, 180);
+  }
+  const xs = [153, 165, 175, 182];
+  async function isEven(layer: Locator) {
+    const pixels = await sample(layer, xs, 180);
+    return pixels.every((pixel) => Math.abs((pixel[3] ?? 0) - 107) <= 1);
+  }
+  await expect.poll(() => isEven(live)).toBe(true);
+  await pencil(canvas, "pointerup", 172, 180);
+  await expect.poll(() => isEven(canvas)).toBe(true);
+});
+
+test("a grazing eraser preserves the untouched half of a highlight on a second device", async ({
+  browser,
+  browserName,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  const tls = browserName === "webkit";
+  const server = await isolatedSyncServer(baseURL, tls);
+  const first = await browser.newContext({ ignoreHTTPSErrors: tls });
+  const second = await browser.newContext({ ignoreHTTPSErrors: tls });
+  const title = "Highlighted text";
+  async function openNote(page: Page) {
+    await page
+      .getByRole("article")
+      .filter({ hasText: title })
+      .getByRole("button", { name: new RegExp(title) })
+      .click();
+    return page.getByTestId("ink-canvas");
+  }
+  try {
+    const writer = await first.newPage();
+    await signIn(writer, server, true);
+    await writer.getByRole("button", { name: "New document" }).click();
+    await writer.getByLabel("Document title").fill(title);
+    await writer.getByRole("button", { name: "Create document" }).click();
+    const canvas = await openNote(writer);
+    await writer.getByRole("button", { name: "Highlighter", exact: true }).click();
+    await pencil(canvas, "pointerdown", 140, 180);
+    await pencil(canvas, "pointerup", 260, 180);
+    await writer.getByRole("button", { name: "Eraser", exact: true }).click();
+    await pencil(canvas, "pointerdown", 160, 190);
+    await pencil(canvas, "pointerup", 240, 190);
+    await expect(writer.getByText("Saved on this device", { exact: true })).toBeVisible();
+    await writer.getByRole("button", { name: "Library", exact: true }).click();
+    await sync(writer);
+
+    const reader = await second.newPage();
+    await signIn(reader, server);
+    await sync(reader);
+    const copy = await openNote(reader);
+    const xs = [175, 190, 215];
+    const alphas = async (y: number) =>
+      (await sample(copy, xs, y)).map((pixel) => pixel[3]);
+    await expect.poll(() => alphas(176)).toEqual([107, 107, 107]);
+    await expect.poll(() => alphas(185)).toEqual([0, 0, 0]);
+  } finally {
+    await Promise.allSettled([first.close(), second.close()]);
+    await server.close();
+  }
+});

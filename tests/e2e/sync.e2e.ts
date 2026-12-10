@@ -12,8 +12,9 @@ async function write(page: Page, text: string) {
     .getByRole("button", { name: new RegExp(title) })
     .click();
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   await page.getByRole("textbox", { name: "Page text" }).fill(text);
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
 }
