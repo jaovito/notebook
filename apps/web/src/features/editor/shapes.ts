@@ -112,7 +112,7 @@ function triangle(points: Position[], box: Box) {
       ),
     0,
   );
-  if (error / points.length >= Math.min(box.halfWidth, box.halfHeight) * 0.09) {
+  if (error / points.length >= Math.min(box.halfWidth, box.halfHeight) * 0.15) {
     return;
   }
   return {

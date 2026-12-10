@@ -135,15 +135,23 @@ test("holding a crooked square fits its edges and dragging resizes and rotates t
   await expect.poll(() => hasInk(ink, [rotatedEdge])).toEqual([true]);
 });
 
-test("an imperfect closure and small Pencil movements still snap the square", async ({
+test("an imperfect closure and Pencil drift still snap the square in Navigate", async ({
   page,
 }) => {
   const ink = page.getByTestId("ink-canvas");
   const live = page.locator("canvas.nb-live");
+  await page.getByLabel("Smoothing").selectOption({ label: "Strong" });
+  await page.getByRole("button", { name: /touch locked.*navigate/i }).press("Enter");
+  await expect(page.getByText("Drag to pan. Pinch to zoom.")).toBeVisible();
   await page.clock.install();
   await sendPoints(ink, [...square.slice(0, -2), [181, 180]], "pointerdown");
   await page.clock.fastForward(450);
-  await sendPoints(ink, [[186, 181]], "pointermove");
+  const bounds = await ink.boundingBox();
+  if (!bounds) {
+    throw new Error("Expected a visible ink canvas.");
+  }
+  const drift: Point = [181 + (9 * 768) / bounds.width, 180];
+  await sendPoints(ink, [drift], "pointermove");
   await page.clock.fastForward(350);
   await expect
     .poll(() =>
@@ -153,7 +161,7 @@ test("an imperfect closure and small Pencil movements still snap the square", as
       ]),
     )
     .toEqual([true, true]);
-  await sendPoints(ink, [[186, 181]], "pointerup");
+  await sendPoints(ink, [[drift[0] + 15, drift[1] + 12]], "pointerup");
   await expect(ink).toHaveAttribute("data-stroke-count", "1");
   await expect.poll(() => hasInk(ink, [[180, 155]])).toEqual([true]);
 });

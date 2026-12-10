@@ -2,8 +2,12 @@ import type { InkPoint, InkStroke } from "@shared/notebook";
 import type { Position } from "./geometry";
 import { type RecognizedShape, recognizeShape, shapePoints } from "./shapes";
 
+const holdDuration = 750;
+const holdSlop = 11;
+
 export class ShapeGesture {
   private anchor: Position | undefined;
+  private heldSince = 0;
   private timer: number | undefined;
   private shape: RecognizedShape | undefined;
   private tip: Position | undefined;
@@ -26,20 +30,35 @@ export class ShapeGesture {
     if (
       this.timer !== undefined &&
       this.anchor &&
-      this.distance(this.anchor, point) <= 7
+      this.distance(this.anchor, point) <= holdSlop
     ) {
       return;
     }
     this.anchor = point;
+    this.heldSince = performance.now();
     this.cancelTimer();
     this.timer = window.setTimeout(() => {
       this.timer = undefined;
-      this.shape = recognizeShape(this.freehand.points, 22 / this.scale);
-      if (this.shape) {
-        this.tip = this.shape.tip;
+      if (this.snap()) {
         this.redraw();
       }
-    }, 750);
+    }, holdDuration);
+  }
+
+  snapOnRelease() {
+    if (
+      !this.shape &&
+      this.anchor &&
+      performance.now() - this.heldSince >= holdDuration
+    ) {
+      this.snap();
+    }
+  }
+
+  private snap() {
+    this.shape = recognizeShape(this.freehand.points, 22 / this.scale);
+    this.tip = this.shape?.tip;
+    return this.shape !== undefined;
   }
 
   get recognized() {

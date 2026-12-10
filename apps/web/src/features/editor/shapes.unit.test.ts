@@ -64,6 +64,28 @@ test("recognition accepts triangles, rectangles drawn from the middle of a side,
   expect(recognizeShape(stroke([0, 0], [30, 13], [63, 23], [91, 34]))?.kind).toBe("line");
 });
 
+test("a narrow hand-drawn triangle with rounded corners and a bowed edge snaps", () => {
+  const outline = stroke(
+    [4, 105],
+    [21, 73],
+    [47, 38],
+    [71, 12],
+    [88, 0],
+    [94, 6],
+    [93, 23],
+    [84, 54],
+    [78, 86],
+    [76, 108],
+    [71, 122],
+    [60, 109],
+    [40, 102],
+    [25, 101],
+    [7, 111],
+    [2, 102],
+  );
+  expect(recognizeShape(outline)?.vertices).toHaveLength(4);
+});
+
 test("handwriting, crossed loops, a pause on a dot and a small letter are left as freehand", () => {
   expect(recognizeShape(stroke([1, 1], [1, 1]))).toBeUndefined();
   expect(recognizeShape(stroke([0, 0], [9, 0], [9, 9], [0, 9], [0, 0]))).toBeUndefined();

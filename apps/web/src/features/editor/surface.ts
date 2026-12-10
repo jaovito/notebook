@@ -484,7 +484,12 @@ export class InkSurface {
 
   private up = (event: PointerEvent) => {
     if (this.active?.pointerId === event.pointerId) {
-      this.sample(event);
+      const gesture = this.active.shapeGesture;
+      gesture?.snapOnRelease();
+      if (!gesture?.recognized) {
+        this.sample(event);
+      }
+
       this.finish(true);
     }
     if (this.contacts.delete(event.pointerId)) {
