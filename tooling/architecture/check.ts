@@ -5,7 +5,9 @@ import { inspectSource } from "./source";
 
 function resolveTarget(specifier: string, file: string, root: string) {
   const request = specifier.split("?")[0] ?? specifier;
+
   let resolved: string;
+
   try {
     resolved = Bun.resolveSync(request, dirname(file));
   } catch {

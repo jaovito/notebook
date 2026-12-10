@@ -9,6 +9,7 @@ const point = z.object({
   tiltX: z.number().min(-90).max(90).optional(),
   tiltY: z.number().min(-90).max(90).optional(),
 });
+
 const identifier = z.string().min(1).max(128);
 const title = z.string().trim().min(1).max(180);
 const erasePath = z.object({
@@ -18,6 +19,7 @@ const erasePath = z.object({
     .nonempty()
     .max(100000),
 });
+
 const stroke = z.object({
   id: identifier,
   tool: z.enum(["pen", "highlighter"]),
@@ -29,6 +31,7 @@ const stroke = z.object({
   points: z.array(point).nonempty().max(100000),
   erasures: z.array(erasePath).max(100000).optional(),
 });
+
 const textBlock = z.object({
   id: identifier,
   x: coordinate,

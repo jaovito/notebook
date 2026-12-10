@@ -54,6 +54,7 @@ export function notebookMcp(
     };
     return { ...auth, principal };
   };
+
   const verify = async (token: string) => {
     const auth = await introspect(token);
     const { principal } = auth;
@@ -66,6 +67,7 @@ export function notebookMcp(
     }
     return { ...auth, scopes: grant.scopes, grant, principal };
   };
+
   const authenticate = requireBearerAuth({
     expectedResource: config.resource,
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(config.resource),

@@ -12,6 +12,7 @@ export function installTouchGuard(
   const controller = new AbortController();
   const capture = { capture: true, passive: false, signal: controller.signal };
   const blocked = new Set<number>();
+
   let press: { id: number; x: number; y: number; valid: boolean } | undefined;
   let suppressTouchClick = false;
   let waiting = false;
@@ -116,6 +117,7 @@ export function installTouchGuard(
     if (press?.id === event.pointerId) {
       press = undefined;
     }
+
     releaseContact(event.pointerId);
   }
 

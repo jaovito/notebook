@@ -79,6 +79,7 @@ test("a signed-in owner restores a revision, checks the generated preview and gr
   const secureLoopback = browserName === "webkit";
   const server = await isolatedSyncServer(baseURL, secureLoopback);
   const context = await browser.newContext({ ignoreHTTPSErrors: secureLoopback });
+
   try {
     const page = await context.newPage();
     await signIn(page, server);

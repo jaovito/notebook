@@ -14,7 +14,9 @@ export async function pipeCommands(commands: Command[], input: Input, output: Wr
   const children = commands.map(({ program, args, env }) =>
     spawn(program, args, { env: env ?? process.env, stdio: ["pipe", "pipe", "ignore"] }),
   );
+
   const stages: Promise<unknown>[] = [];
+
   try {
     for (const [index, child] of children.entries()) {
       stages.push(

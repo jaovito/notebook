@@ -39,6 +39,7 @@ function strokeColor(color: string) {
   }
   const channel = (offset: number) =>
     Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255;
+
   const channels: [number, number, number] = [channel(0), channel(2), channel(4)];
   return { channels, alpha: expanded.length === 8 ? channel(6) : 1 };
 }
@@ -89,6 +90,7 @@ async function drawVector(target: PDFPage, mark: InkStroke, signal?: AbortSignal
     setLineJoin(LineJoinStyle.Round),
     setStrokingRgbColor(...channels),
   );
+
   if (mark.erasures?.length) {
     clipErasedInk(target, mark.erasures);
   }
@@ -112,6 +114,7 @@ async function drawVector(target: PDFPage, mark: InkStroke, signal?: AbortSignal
   if (!dot) {
     await drawSegments(target, mark, signal);
   }
+
   target.pushOperators(popGraphicsState());
 }
 
@@ -205,6 +208,7 @@ async function assemble(
       target = output.addPage([regularPage.width, regularPage.height]);
       ruledPaper(target);
     }
+
     target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...matrix));
     for (const mark of page.strokes) {
       await drawVector(target, renderedStroke(mark), signal);
@@ -226,6 +230,7 @@ export async function exportAnnotated(
   }
   signal?.throwIfAborted();
   const session = bytes ? await loadPdf(bytes, signal) : undefined;
+
   try {
     const source = bytes
       ? await PDFDocument.load(bytes, { updateMetadata: false })

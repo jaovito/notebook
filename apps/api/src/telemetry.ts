@@ -23,13 +23,17 @@ export async function observeRequest(
   const operation =
     groups.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1] ??
     "other";
+
   const method = methods.has(request.method) ? request.method : "OTHER";
   let status = 500;
+
   try {
     const response = await dispatch();
     status = response.status;
+
     const headers = new Headers(response.headers);
     headers.set("X-Request-Id", requestId);
+
     return new Response(response.body, {
       headers,
       status,

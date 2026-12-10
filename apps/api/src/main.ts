@@ -17,6 +17,7 @@ import { observeRequest } from "./telemetry";
 const settings = await apiSettings(Bun.env);
 const database = openDatabase(settings.runtimeUrl, 5);
 const app = createHealthApp(() => checkDatabase(database));
+
 app.onError((error, c) => {
   if (error instanceof HTTPException) {
     return error.getResponse();
@@ -24,6 +25,7 @@ app.onError((error, c) => {
   c.header("Cache-Control", "no-store");
   return c.json({ error: "internal_error" }, 500);
 });
+
 const config = settings.probe;
 const probe = config && createProbe(config, postgresProbe(database));
 
@@ -32,6 +34,7 @@ if (probe) {
 }
 
 const { keys, origin, provider } = settings;
+
 let documents: Documents | undefined;
 let listener: SQL | undefined;
 let maintenance: ReturnType<typeof setInterval> | undefined;
@@ -56,16 +59,19 @@ if (keys && origin) {
         : undefined,
     ),
   );
+
   if (provider) {
     mcp = notebookMcp(provider, database, documents, keys);
     app.route("/", mcp.app);
   }
+
   app.route("/v1", createDocumentRoutes(documents, browser.authorize));
   listener = new SQL(settings.listenerUrl, {
     max: 1,
     connectionTimeout: 3,
     idleTimeout: 0,
   });
+
   documents.start(listener);
   maintenance = setInterval(() => {
     void Promise.all([

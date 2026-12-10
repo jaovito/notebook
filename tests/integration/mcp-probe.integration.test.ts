@@ -22,6 +22,7 @@ test("OAuth PKCE authorizes the scoped MCP fixture and revocation ends access", 
       port: 0,
       fetch: () => new Response(null, { status: 503 }),
     });
+
     const resource = new URL("/mcp", service.url);
     const idp = await startFixtureIssuer(resource);
     const probe = createProbe(idp.config, postgresProbe(db));
@@ -42,6 +43,7 @@ test("OAuth PKCE authorizes the scoped MCP fixture and revocation ends access", 
       const reader = await probeClient(resource, readToken);
       const writerToken = await idp.issue("pages:read notes:edit");
       const writer = await probeClient(resource, writerToken);
+
       try {
         const list = await reader.listTools();
         expect(list.tools.map((tool) => tool.name)).toEqual(["get_page_image"]);
@@ -62,6 +64,7 @@ test("OAuth PKCE authorizes the scoped MCP fixture and revocation ends access", 
           operationId: crypto.randomUUID(),
           shape: "circle",
         };
+
         const operation = { name: "apply_page_operations", arguments: args };
         const updated = await writer.callTool(operation);
         expect(updated.structuredContent).toEqual({

@@ -15,6 +15,7 @@ export async function notebookProvider(
     const variable = `MCP_${name}`;
     return setting(variable, z.string().trim().min(1), env[variable]);
   };
+
   const dev = env.NODE_ENV !== "production";
   const issuerId = get("ISSUER");
   const issuer = endpoint(issuerId, dev);
@@ -27,6 +28,7 @@ export async function notebookProvider(
   const verifierSecret = await Bun.file(secretFile)
     .text()
     .catch(() => "");
+
   const secret = setting(
     "MCP_INTROSPECTION_SECRET_FILE",
     z.string().trim().min(1),

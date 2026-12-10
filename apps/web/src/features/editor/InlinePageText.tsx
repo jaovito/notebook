@@ -104,6 +104,7 @@ export function InlinePageText({
   onReveal,
 }: Props) {
   const { draft, field, open, finish } = editor;
+
   useLayoutEffect(() => {
     const input = field.current;
     if (!draft || !input) {

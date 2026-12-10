@@ -12,6 +12,7 @@ test("confirmed offline changes survive an invalidated web session and sync afte
   const tls = browserName === "webkit";
   const server = await isolatedSyncServer(baseURL, tls);
   const context = await browser.newContext({ ignoreHTTPSErrors: tls });
+
   try {
     const page = await context.newPage();
     await signIn(page, server, true);

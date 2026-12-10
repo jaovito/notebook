@@ -12,6 +12,7 @@ test("independent page objects merge while trash versus offline editing preserve
     ...base,
     pages: [{ ...page, texts: [{ id: "a", x: 1, y: 2, text: "first device" }] }],
   };
+
   const remote = {
     ...base,
     pages: [{ ...page, texts: [{ id: "b", x: 1, y: 3, text: "other device" }] }],

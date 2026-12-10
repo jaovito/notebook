@@ -186,6 +186,7 @@ async function verifiedPacket(options: RestoreOptions, statusFile: string) {
     gpg(options, ["--status-file", statusFile, "--decrypt", resolve(options.packetPath)]),
     1024 * 1024,
   );
+
   const status = await readFile(statusFile, "utf8");
 
   const valid = status
@@ -214,6 +215,7 @@ async function verifiedPacket(options: RestoreOptions, statusFile: string) {
 
 export async function restoreBackup(options: RestoreOptions) {
   const scratch = await mkdtemp(join(tmpdir(), "notebook-restore-check-"));
+
   try {
     const stable = { ...options, archivePath: join(scratch, "archive.gpg") };
     await copyFile(options.archivePath, stable.archivePath);
@@ -237,6 +239,7 @@ async function restoreDatabase(
   url.pathname = `/${name}`;
   let created = false;
   const target = new SQL(url.href, { max: 1 });
+
   try {
     await admin`CREATE DATABASE ${admin(name)} TEMPLATE template0`.simple();
     created = true;
@@ -246,6 +249,7 @@ async function restoreDatabase(
       "--exit-on-error",
       "--no-owner",
     ]);
+
     const discard = new WritableSink();
     await pipeCommands([decrypt, restore], inputFile(options.archivePath), discard);
     await migrate(target);

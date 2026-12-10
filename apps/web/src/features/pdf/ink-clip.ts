@@ -40,6 +40,7 @@ export function clipErasedInk(
     const u = length
       ? { x: (radius * dx) / length, y: (radius * dy) / length }
       : { x: radius, y: 0 };
+
     const v = { x: -u.y, y: u.x };
     const back = { x: -u.x, y: -u.y };
     const opposite = { x: -v.x, y: -v.y };

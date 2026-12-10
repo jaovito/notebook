@@ -95,11 +95,13 @@ function segmentDistance(point: Position, a: Position, b: Position) {
 function triangle(points: Position[], box: Box) {
   const farthestFrom = (p: Position) =>
     points.reduce((a, b) => (distance(a, p) > distance(b, p) ? a : b));
+
   const a = farthestFrom(box.center);
   const b = farthestFrom(a);
   const c = points.reduce((p, q) =>
     segmentDistance(p, a, b) > segmentDistance(q, a, b) ? p : q,
   );
+
   const error = points.reduce(
     (sum, p) =>
       sum +
@@ -137,6 +139,7 @@ function idealOutline(box: Box, elliptical: boolean, equalSides: boolean) {
         { x: 1, y: 1 },
         { x: -1, y: 1 },
       ];
+
   const first = outline[0];
   if (first) {
     outline.push(first);
@@ -183,6 +186,7 @@ function fitLoop(points: Position[], length: number, minimumSpan: number) {
   const equalSides =
     Math.min(box.halfWidth, box.halfHeight) / Math.max(box.halfWidth, box.halfHeight) >=
     0.83;
+
   const rounded = equalSides ? "circle" : "ellipse";
   const angular = equalSides ? "square" : "rectangle";
   return {

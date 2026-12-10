@@ -5,6 +5,7 @@ export function samplePdf() {
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Contents 4 0 R /Resources << >> >>",
     "<< /Length 23 >>\nstream\n1 0 0 rg 0 0 20 20 re f\nendstream",
   ];
+
   let pdf = "%PDF-1.7\n";
   const offsets = [0];
   for (const [i, obj] of objects.entries()) {

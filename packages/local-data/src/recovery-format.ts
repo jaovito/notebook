@@ -17,6 +17,7 @@ const row = z.strictObject({
   nonce: z.array(byte).length(12),
   length: z.number().int().min(16).max(archiveLimit),
 });
+
 const manifest = z.strictObject({
   version: z.literal(1),
   vaultVersion: z.literal(1),

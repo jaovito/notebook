@@ -119,6 +119,7 @@ function PageWorkspace({
   const [inkSettings, setInkSettings] = useState(() =>
     readInkSettings(readPreference("notebook.editor.ink")),
   );
+
   const activeSettings = useRef(inkSettings);
   const [mode, selectMode] = useState<Mode>("write");
   const [waitingForTouch, setWaitingForTouch] = useState(false);
@@ -132,9 +133,11 @@ function PageWorkspace({
     paperInk: undefined,
     accent: "",
   });
+
   const [leftHanded, setLeftHanded] = useState(
     () => readPreference("notebook.editor.side") === "left",
   );
+
   const [stats, setStats] = useState(emptyStats);
   const counters = useRef(stats);
   const selectedMode = useRef(mode);
@@ -150,6 +153,7 @@ function PageWorkspace({
   );
 
   const onChangeRef = useRef(onChange);
+
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
@@ -201,6 +205,7 @@ function PageWorkspace({
       } else {
         committedInk.current?.show(updated.strokes);
       }
+
       onChangeRef.current(updated);
     };
     const container = root.current;
@@ -285,6 +290,7 @@ function PageWorkspace({
     if (selectedMode.current === "text") {
       changeMode("write");
     }
+
     surface.current?.interrupt();
     selectedTool.current = value;
     selectTool(value);

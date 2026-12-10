@@ -75,6 +75,7 @@ function clipErasures(
       context.arc(b.x, b.y, radius, angle, angle + Math.PI);
       context.arc(a.x, a.y, radius, angle + Math.PI, angle + 2 * Math.PI);
     }
+
     context.closePath();
     context.clip("evenodd");
   });
@@ -239,6 +240,7 @@ function paintHighlight(context: PaintContext, stroke: InkStroke) {
     }
     context.stroke();
   }
+
   context.restore();
 }
 

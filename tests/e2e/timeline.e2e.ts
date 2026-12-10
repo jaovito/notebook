@@ -8,6 +8,7 @@ const confirmed = {
   title: "Published lesson",
   text: "Confirmed integral on the original server history",
 };
+
 const pending = {
   title: "Offline worksheet",
   text: "Pending geometry exercise written before the restore",
@@ -57,6 +58,7 @@ test("a restored server history pauses synchronization and preserves acknowledge
   const server = await isolatedSyncServer(baseURL, secure);
   const original = await browser.newContext({ ignoreHTTPSErrors: secure });
   const recovery = await browser.newContext({ ignoreHTTPSErrors: secure });
+
   try {
     const page = await original.newPage();
     await signIn(page, server);

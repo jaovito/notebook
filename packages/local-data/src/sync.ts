@@ -115,6 +115,7 @@ export class VaultSync {
       const same = pending
         .filter((row) => row.documentId === first.documentId)
         .sort((a, b) => a.revision - b.revision);
+
       const oldest = same[0] ?? first;
       const expectedRevision = (await db.remotes.get(first.documentId))?.revision ?? 0;
       await db.pending.update(oldest.id, { expectedRevision });
@@ -153,6 +154,7 @@ export class VaultSync {
       item.revision,
       item.id,
     ]);
+
     const document = documentSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
     if (document.pdfAssetId) {
       await this.uploadAsset(document.pdfAssetId, transport);
@@ -163,6 +165,7 @@ export class VaultSync {
       return;
     }
     const row = await this.row(document, result.revision, "server-base");
+
     await db.transaction("rw", db.remotes, db.pending, async () => {
       await db.remotes.put(row);
       await db.pending.delete(item.id);
@@ -213,6 +216,7 @@ export class VaultSync {
           trashed: false,
           title: `${local.title.slice(0, 160)} (recovered copy)`,
         };
+
     const currentRow = await this.row(next, revision, "document");
     const baseRow = await this.row(remote, incoming.revision, "server-base");
     const copyRow = copy ? await this.row(copy, 1, "document") : undefined;
@@ -220,6 +224,7 @@ export class VaultSync {
       JSON.stringify(next) === JSON.stringify(remote)
         ? undefined
         : await this.makePending(next, revision);
+
     const recovery = copy ? await this.makePending(copy, 1) : undefined;
     const rows = [{ document: next, revision }];
     if (copy) {

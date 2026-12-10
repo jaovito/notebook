@@ -79,6 +79,7 @@ function extend(points: Position[], next: Position) {
   if (previous && last && distanceToSegment(last, previous, next) < 1e-8) {
     points.pop();
   }
+
   points.push(next);
 }
 
@@ -307,6 +308,7 @@ export function eraseStroke(
     path,
     contacts,
   );
+
   let previous = first;
   for (let i = 1; i < stroke.points.length; i++) {
     const current = stroke.points[i];
@@ -315,6 +317,7 @@ export function eraseStroke(
     }
     const halfWidth =
       (strokeWidthAt(stroke, previous) + strokeWidthAt(stroke, current)) / 4;
+
     const segmentCovered = strokeContact(previous, current, halfWidth, path, contacts);
     covered &&= segmentCovered;
     previous = current;

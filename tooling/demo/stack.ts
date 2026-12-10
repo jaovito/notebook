@@ -59,10 +59,12 @@ async function localEngine() {
     ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
     { stdout: "pipe", stderr: "ignore" },
   );
+
   const [status, endpoint] = await Promise.all([
     context.exited,
     new Response(context.stdout).text(),
   ]);
+
   const host = (Bun.env.DOCKER_HOST ?? endpoint).trim();
   if (
     status !== 0 ||
@@ -88,6 +90,7 @@ async function copyCredentials() {
   }
   await chmod(directory, 0o700);
   const temp = await mkdtemp(join(directory, ".incoming-"));
+
   try {
     const file = join(temp, "enrollment.json");
     await docker([...compose, "cp", "bootstrap:/home/bun/demo-account.json", file]);

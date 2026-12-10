@@ -152,8 +152,10 @@ export class InkSurface {
               rect,
             )
           : fitView(rect, this.view.quarterTurns, options.size);
+
       this.showView(true);
     });
+
     this.observer.observe(stage);
     this.showView(true);
   }
@@ -424,6 +426,7 @@ export class InkSurface {
       if (shape) {
         this.context.clearRect(0, 0, this.options.size.width, this.options.size.height);
       }
+
       paintInk(
         this.context,
         displayStroke(shape ?? active.preview, this.options.palette().paperInk),
@@ -475,6 +478,7 @@ export class InkSurface {
         );
       }
     }
+
     this.showView(false);
   }
 
@@ -555,6 +559,7 @@ export class InkSurface {
         this.rect,
       );
     }
+
     this.showView(true);
   };
 }

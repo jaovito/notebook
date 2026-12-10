@@ -51,6 +51,7 @@ export function useLibrary() {
 
   useEffect(() => {
     let active = true;
+
     hasVault()
       .then((found) => {
         if (active) {
@@ -67,6 +68,7 @@ export function useLibrary() {
           setLoading(false);
         }
       });
+
     return () => {
       active = false;
     };
@@ -97,6 +99,7 @@ export function useLibrary() {
       if (dirty.current.get(document.id) === document) {
         dirty.current.delete(document.id);
       }
+
       failures.current.delete(document.id);
     } catch (reason) {
       failures.current.set(
@@ -125,6 +128,7 @@ export function useLibrary() {
       queue.current = new DocumentSaveQueue((document, queuedAt) =>
         persist(session, document, queuedAt),
       );
+
       setDocuments(rows.map((row) => row.document));
       setOpened(true);
       setExists(true);
@@ -161,6 +165,7 @@ export function useLibrary() {
     if (reason instanceof SessionExpired) {
       setAccount(null);
     }
+
     setSyncStatus(
       reason instanceof Error
         ? reason.message
@@ -195,6 +200,7 @@ export function useLibrary() {
     }
     const controller = new AbortController();
     activeSync.current = controller;
+
     const edits = new AbortController();
     syncEdits.current = edits;
     try {
@@ -237,6 +243,7 @@ export function useLibrary() {
       syncEdits.current = null;
     }
   }, [account, reportSyncFailure, applyRows]);
+
   useEffect(() => {
     if (!opened) {
       return;
@@ -246,6 +253,7 @@ export function useLibrary() {
     async function discover() {
       const current = ++attempt;
       const previousIdentity = identityGeneration.current;
+
       try {
         const response = await api("auth/session", { signal: controller.signal });
         const identity = response.ok ? accountSession(await response.json()) : null;
@@ -263,11 +271,13 @@ export function useLibrary() {
     }
     void discover();
     window.addEventListener("online", discover);
+
     return () => {
       controller.abort();
       window.removeEventListener("online", discover);
     };
   }, [opened]);
+
   const lock = useCallback(async () => {
     await queue.current?.flush();
     if (dirty.current.size) {
@@ -297,25 +307,31 @@ export function useLibrary() {
     const touch = () => {
       lastActivity = Date.now();
     };
+
     const tick = () => {
       if (Date.now() - lastActivity >= 15 * 60 * 1000) {
         void lock();
       }
     };
+
     const flush = () => {
       void queue.current?.flush();
     };
+
     const visibilityChanged = () => {
       if (document.hidden) {
         flush();
       }
+
       tick();
     };
+
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty.current.size > 0) {
         event.preventDefault();
       }
     };
+
     const timer = window.setInterval(tick, 10000);
     window.addEventListener("beforeunload", beforeUnload);
     window.addEventListener("pagehide", flush);
@@ -323,6 +339,7 @@ export function useLibrary() {
     window.addEventListener("keydown", touch);
     window.addEventListener("pageshow", tick);
     document.addEventListener("visibilitychange", visibilityChanged);
+
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("beforeunload", beforeUnload);
@@ -360,6 +377,7 @@ export function useLibrary() {
       revisions.current = new Map(
         rows.map(({ document, revision }) => [document.id, revision]),
       );
+
       setDocuments(rows.map((row) => row.document));
       setError("");
       setStatus("Saved on this device");

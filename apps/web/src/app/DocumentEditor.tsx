@@ -38,8 +38,10 @@ export function DocumentEditor({
   const [error, setError] = useState("");
   const id = item.pdfAssetId;
   const index = page.pdfPageIndex;
+
   useEffect(() => {
     const controller = new AbortController();
+
     let release: (() => void) | undefined;
     async function render() {
       if (!id || index === undefined) {
@@ -47,6 +49,7 @@ export function DocumentEditor({
       }
       const { loadPdf } = await import("@features/pdf");
       const pdf = await loadPdf(await vault.readAsset(id), controller.signal);
+
       try {
         const ready = await pdf.renderPage(index, controller.signal);
         if (controller.signal.aborted) {

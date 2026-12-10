@@ -77,16 +77,19 @@ export function databaseUrl(env: Environment, migration = false) {
     z.enum(["127.0.0.1", "localhost", "[::1]", "db"]).default("127.0.0.1"),
     env.NOTEBOOK_DB_HOST,
   );
+
   const dbPort = setting(
     "DB_HOST_PORT",
     port.pipe(z.int().positive()),
     env.DB_HOST_PORT ?? "55432",
   );
+
   const database = setting(
     "NOTEBOOK_DB_NAME",
     z.enum(["notebook_dev", "notebook_demo"]).default("notebook_dev"),
     env.NOTEBOOK_DB_NAME,
   );
+
   const url = new URL(`postgres://${host}:${dbPort}/${database}`);
   url.username = migration ? "notebook_admin" : "notebook_app";
   url.password = migration

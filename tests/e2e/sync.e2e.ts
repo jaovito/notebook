@@ -42,6 +42,7 @@ test("two encrypted vaults merge independent edits, retry a lost commit and reco
   const second = await browser.newContext({ ignoreHTTPSErrors: secureLoopback });
   const a = await first.newPage();
   const b = await second.newPage();
+
   try {
     await signIn(a, server, true);
     await signIn(b, server);
@@ -139,6 +140,7 @@ test("a waiting shell update preserves pending edits across activation and a dam
       });
     },
   });
+
   try {
     await page.goto(server.url.origin);
     await unlock(page);
@@ -199,6 +201,7 @@ async function inspectLocalCopy(mode: "damage" | "inspect" | "repair") {
     opening.onsuccess = () => resolve(opening.result);
     opening.onerror = () => reject(opening.error);
   });
+
   try {
     return await new Promise<{ pending: number; ciphertext: string }>(
       (resolve, reject) => {

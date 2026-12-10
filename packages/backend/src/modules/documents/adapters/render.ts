@@ -24,6 +24,7 @@ export async function renderPreview(
     asset && page.pdfPageIndex !== undefined
       ? await renderPdfPage(asset, page.pdfPageIndex)
       : null;
+
   const size = background?.size ?? regularPage;
   const canvas = background?.canvas ?? createCanvas(size.width * 2, size.height * 2);
   const context = canvas.getContext("2d");
@@ -31,6 +32,7 @@ export async function renderPreview(
   if (!background) {
     paintPaper(context, size);
   }
+
   paintAnnotations(context, page, size);
   return canvas.encode("png");
 }

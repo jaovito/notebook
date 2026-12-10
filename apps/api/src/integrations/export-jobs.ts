@@ -184,8 +184,10 @@ export class ExportJobs {
         originalPdf: pdf ? Buffer.from(pdf).toString("base64") : undefined,
       }),
     );
+
     const count = Math.ceil(bytes.length / chunkSize);
     const digest = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+
     await this.db.begin(async (tx) => {
       await tx`SELECT sequence FROM sync.change_clock WHERE owner_id=${job.owner_id} FOR SHARE`;
       await tx`SELECT g.id FROM integrations.grants g JOIN identity.accounts a ON a.id=g.owner_id WHERE g.id=${job.grant_id} FOR SHARE OF g,a`;

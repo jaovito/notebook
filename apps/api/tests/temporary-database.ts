@@ -12,10 +12,13 @@ export async function temporaryDatabase<T>(run: (admin: SQL, app: SQL) => Promis
   const name = `notebook_fixture_${crypto.randomUUID().replaceAll("-", "")}`;
   await setup`CREATE DATABASE ${setup(name)}`.simple();
   target.pathname = `/${name}`;
+
   const admin = new SQL(target.href, { max: 3 });
   target.username = "notebook_app";
   target.password = appRolePassword(Bun.env);
+
   const app = new SQL(target.href, { max: 5 });
+
   try {
     await migrate(admin);
     return await run(admin, app);

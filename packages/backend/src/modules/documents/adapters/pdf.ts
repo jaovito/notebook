@@ -28,6 +28,7 @@ async function withPdf<T>(
     stopAtErrors: true,
     verbosity: 0,
   });
+
   try {
     return await inspect(await task.promise);
   } finally {

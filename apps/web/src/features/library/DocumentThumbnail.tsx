@@ -58,6 +58,7 @@ function Sketch({ strokes }: { strokes: InkStroke[] }) {
   const prefix = useId();
   const slot = useRef<SVGSVGElement>(null);
   const [sketch, setSketch] = useState<ReturnType<typeof fitSketch>>();
+
   useEffect(() => {
     const element = slot.current;
     if (!element) {
@@ -72,6 +73,7 @@ function Sketch({ strokes }: { strokes: InkStroke[] }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, [strokes]);
+
   return (
     <svg
       className="thumb-sketch"

@@ -18,6 +18,7 @@ export function grantRoutes(
 ) {
   const app = new Hono<{ Variables: { actor: ManagementActor } }>();
   const store = grantStore(db);
+
   app.use("*", bodyLimit({ maxSize: 16_384 }), async (c, next) => {
     c.header("Cache-Control", "no-store");
     const actor = await authorize(c.req.raw, c.req.method !== "GET");

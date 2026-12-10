@@ -23,7 +23,9 @@ test("private owner, durable admission, one-use factors, scoped reset and revoca
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     });
+
     const info = { totpUri: "", recoveryCodes: [] as string[] };
+
     await provisionOwner(db, keys, { login: ownerLogin, password }, async (secrets) => {
       Object.assign(info, secrets);
     });
@@ -97,6 +99,7 @@ test("private owner, durable admission, one-use factors, scoped reset and revoca
     const token = challengeBody.parse(await start.json()).challenge;
     const verify = () =>
       post("/verify", { challenge: token, code: testFactor(info.totpUri) });
+
     const [beforeMfa] = await db<
       { password_phc: string }[]
     >`SELECT password_phc FROM identity.credentials`;
@@ -124,6 +127,7 @@ test("private owner, durable admission, one-use factors, scoped reset and revoca
     ).toBe(401);
     const rescue = () =>
       post("/recovery/verify", { login: ownerLogin, code: info.recoveryCodes[0] });
+
     const rescues = await Promise.all([rescue(), rescue()]);
     expect(rescues.map((x) => x.status).sort()).toEqual([200, 401]);
     const allowed = rescues.find((x) => x.status === 200);

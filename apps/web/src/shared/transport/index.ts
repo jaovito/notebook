@@ -65,6 +65,7 @@ export async function authRequest(path: string, body?: unknown, token?: string) 
           headers: { "Content-Type": "application/json", "X-CSRF-Token": token ?? "" },
           body: JSON.stringify(body),
         };
+
   const response = await check(await api(`auth/${path}`, init));
   if (response.status === 204) {
     return {};
@@ -95,6 +96,7 @@ export function syncTransport(
         ? AbortSignal.any([signal, AbortSignal.timeout(30000)])
         : AbortSignal.timeout(30000),
     });
+
   let timeline: string | undefined;
   const guard = () => {
     if (!timeline) {
@@ -102,6 +104,7 @@ export function syncTransport(
     }
     return { "X-Sync-Timeline": timeline };
   };
+
   const headers = { "X-CSRF-Token": session.csrfToken };
   return {
     async connect() {
@@ -156,6 +159,7 @@ export function syncTransport(
           headers: guard(),
         }),
       );
+
       const result = objectValue(await response.json());
       if (!Array.isArray(result.changes)) {
         throw new Error("Invalid change feed.");

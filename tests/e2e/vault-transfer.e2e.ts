@@ -27,6 +27,7 @@ async function readVaultState() {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => resolve(open.result);
   });
+
   const tx = db.transaction([...db.objectStoreNames]);
   function read<T>(request: IDBRequest<T>) {
     return new Promise<T>((resolve, reject) => {
@@ -35,6 +36,7 @@ async function readVaultState() {
     });
   }
   const stores = ["documents", "assets", "remotes", "pending"];
+
   try {
     const [header, keys] = await Promise.all([
       read(tx.objectStore("header").get("local")) as Promise<
@@ -48,6 +50,7 @@ async function readVaultState() {
       >,
       Promise.all(stores.map((table) => read(tx.objectStore(table).getAllKeys()))),
     ]);
+
     const binding = header && {
       vaultId: header.vaultId,
       timeline: header.timeline,
@@ -75,8 +78,10 @@ test("transfer opens the same annotated vault in another install and both can sy
     viewport: { width: 820, height: 1180 },
     ignoreHTTPSErrors: secure,
   };
+
   const source = await browser.newContext(options);
   const target = await browser.newContext(options);
+
   try {
     const safari = await source.newPage();
     const installed = await target.newPage();

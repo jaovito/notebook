@@ -20,6 +20,7 @@ export async function apiSettings(env: Environment) {
     direct === undefined
       ? runtimeUrl
       : postgresUrl("NOTEBOOK_LISTEN_DATABASE_URL", direct, mode === "production");
+
   const hostname = setting("HOST", z.string().trim().min(1), env.HOST ?? "127.0.0.1");
   const listenPort = setting("PORT", port, env.PORT ?? "3000");
   const proxy = setting(

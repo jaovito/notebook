@@ -18,6 +18,7 @@ async function inspectPixel(image: Locator, x: number, y: number) {
   const decoded = await loadImage(Buffer.from(bytes));
   const context = createCanvas(decoded.width, decoded.height).getContext("2d");
   context.drawImage(decoded, 0, 0);
+
   return Array.from(
     context.getImageData(
       Math.floor(decoded.width * x),

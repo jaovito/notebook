@@ -17,6 +17,7 @@ self.onmessage = async ({ data }: MessageEvent<SnapshotJob>) => {
       document,
       data.revision,
     );
+
     const reply: SnapshotReply = { id: data.id, snapshot };
     self.postMessage(reply, {
       transfer: [snapshot.row.envelope.ciphertext, snapshot.pending.envelope.ciphertext],

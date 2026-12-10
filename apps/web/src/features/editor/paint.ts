@@ -54,6 +54,7 @@ export async function exportPage(
   if (page.texts.length) {
     await document.fonts.load('18px "Notebook Sans"');
   }
+
   paintAnnotations(context, page, size);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),

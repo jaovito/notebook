@@ -8,15 +8,18 @@ export async function initializeEnvironment(directory: string) {
     return false;
   }
   const temporary = await mkdtemp(join(directory, ".env.staging-"));
+
   try {
     const names = [
       "NOTEBOOK_DB_ADMIN_PASSWORD",
       "NOTEBOOK_APP_PASSWORD",
       "LOCAL_SEED_PASSWORD",
     ];
+
     const content = names
       .map((name) => `${name}=${randomBytes(32).toString("hex")}\n`)
       .join("");
+
     const path = join(temporary, "env");
     await writeFile(path, content, { mode: 0o600 });
     try {

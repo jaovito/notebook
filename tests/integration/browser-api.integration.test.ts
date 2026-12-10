@@ -12,6 +12,7 @@ test("live HTTP enforces owner MFA, document access, CSRF, request schemas and s
       login: "fixture-reader@example.test",
       password: randomBytes(32).toString("base64url"),
     };
+
     const otherId = crypto.randomUUID();
     const hash = await Bun.password.hash(regular.password, hashOptions);
     await admin`INSERT INTO identity.accounts(id,login_key) VALUES (${otherId},${regular.login})`;
@@ -39,6 +40,7 @@ test("live HTTP enforces owner MFA, document access, CSRF, request schemas and s
       cookie: cookiePair(verified, "__Host-session"),
       csrf: csrfBody.parse(await verified.json()).csrfToken,
     };
+
     const timeline = await get("/sync/timeline", session);
     expect(timeline.status).toBe(200);
     const stamp = (await timeline.json()) as { timeline: string };

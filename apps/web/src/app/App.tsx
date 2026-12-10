@@ -19,6 +19,7 @@ export function App() {
     from: "/documents/$id/pages/$pageId",
     shouldThrow: false,
   })?.params;
+
   const navigate = useNavigate();
   function setSelection(next: { id: string; pageId: string } | null) {
     if (next) {
@@ -34,7 +35,9 @@ export function App() {
     networkMode: "always",
     refetchOnReconnect: "always",
   });
+
   const refresh = health.refetch;
+
   useEffect(() => {
     const changed = () => {
       void refresh();
@@ -42,6 +45,7 @@ export function App() {
     window.addEventListener("offline", changed);
     return () => window.removeEventListener("offline", changed);
   }, [refresh]);
+
   let connection = "Service unavailable";
   if (health.isPending) {
     connection = "Checking connection…";
@@ -49,6 +53,7 @@ export function App() {
     connection = "Service ready";
   }
   const synchronize = library.synchronize;
+
   useEffect(() => {
     if (!library.opened || !library.account) {
       return;
@@ -58,13 +63,16 @@ export function App() {
         void synchronize();
       }
     };
+
     const timer = window.setInterval(sync, 30000);
     window.addEventListener("online", sync);
+
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("online", sync);
     };
   }, [library.opened, library.account, synchronize]);
+
   const vault = library.session;
   if (practice) {
     return (

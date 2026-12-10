@@ -39,6 +39,7 @@ async function forward(
   const target = new URL(upstream);
   target.pathname = path;
   target.search = url.search;
+
   const headers = new Headers(request.headers);
   for (const name of [
     "host",
@@ -79,6 +80,7 @@ export function webServer(directory: string, backend: string) {
       (path) => [`/${path}`, Bun.file(join(directory, path))],
     ),
   );
+
   const index = files.get("/index.html");
   if (!index) {
     throw new Error("Build the web application before serving it.");
@@ -117,6 +119,7 @@ if (import.meta.main) {
     join(import.meta.dir, "dist"),
     Bun.env.API_ORIGIN ?? "http://127.0.0.1:3000",
   );
+
   const app = Bun.serve({
     hostname: Bun.env.HOST ?? "0.0.0.0",
     port: Number(Bun.env.WEB_PORT ?? 5173),

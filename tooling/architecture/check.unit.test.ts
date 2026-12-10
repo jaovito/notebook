@@ -6,6 +6,7 @@ import { checkArchitecture } from "./check";
 
 async function inspect(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), "caderno-boundaries-"));
+
   try {
     const inputs = {
       "apps/web/tsconfig.json": JSON.stringify({

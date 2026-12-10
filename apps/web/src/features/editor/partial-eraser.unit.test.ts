@@ -34,6 +34,7 @@ function render(strokes: InkStroke[]) {
   const context = createCanvas(size.width, size.height).getContext("2d");
   const layer = new InkLayer(context, size);
   layer.show(strokes);
+
   return {
     layer,
     alpha: (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3],
@@ -48,6 +49,7 @@ test("sparse sweeps erase a local hole, preserve stroke data and survive save an
     { x: 50, y: 0 },
     { x: 50, y: 74 },
   ];
+
   const { edit, next } = cut(page, path);
   const [erased, other] = next.strokes;
   expect(other).toBe(untouched);
@@ -72,6 +74,7 @@ test("an eraser grazing the side of a wide highlight only removes the pixels und
     { x: -1000, y: 43 },
     { x: 1000, y: 43 },
   ];
+
   const { next } = cut(notebook([mark]), path);
   const { alpha } = render(next.strokes);
   expect(alpha(50, 25)).toBeGreaterThan(0);
@@ -100,6 +103,7 @@ test("an eraser zigzag keeps separate cutouts and strokes above the erasure", ()
     { x: 75, y: 68 },
     { x: 75, y: 0 },
   ]);
+
   const { alpha } = render(next.strokes);
   expect(alpha(25, 30)).toBe(0);
   expect(alpha(75, 30)).toBe(0);

@@ -79,6 +79,7 @@ export async function prepareSnapshot(
 ) {
   const opId = crypto.randomUUID();
   const bytes = new TextEncoder().encode(JSON.stringify(document));
+
   try {
     const envelope = await seal(key, bytes, [
       "document",
@@ -87,6 +88,7 @@ export async function prepareSnapshot(
       document.id,
       revision,
     ]);
+
     const operation = await seal(key, bytes, [
       "pending-snapshot",
       1,
@@ -95,6 +97,7 @@ export async function prepareSnapshot(
       revision,
       opId,
     ]);
+
     const row: RecordRow = { id: document.id, revision, envelope };
     const pending: PendingRow = {
       id: opId,

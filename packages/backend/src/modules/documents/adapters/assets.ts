@@ -81,6 +81,7 @@ export class PdfAssets {
       return state;
     }
     let pages: number;
+
     try {
       pages = await inspectPdf(bytes);
     } catch {

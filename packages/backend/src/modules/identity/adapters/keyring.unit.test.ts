@@ -7,6 +7,7 @@ test("envelopes authenticate the object context and survive explicit key rotatio
     v1: randomBytes(32).toString("base64"),
     v2: randomBytes(32).toString("base64"),
   };
+
   const initial = new ServerKeyring({ activeKeyId: "v1", keys: { v1: keys.v1 } });
   const next = new ServerKeyring({ activeKeyId: "v2", keys });
   const context: SecretContext = {
@@ -15,6 +16,7 @@ test("envelopes authenticate the object context and survive explicit key rotatio
     revision: 1,
     purpose: "document",
   };
+
   const sealed = initial.encrypt(Buffer.from("private"), context);
   expect(() => initial.decrypt(sealed, { ...context, objectId: "elsewhere" })).toThrow();
   expect(() =>

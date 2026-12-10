@@ -21,6 +21,7 @@ const mark: InkStroke = {
   width: 3,
   points: [],
 };
+
 const samples = Array.from({ length: 40 }, (_, i) => ({
   x: i + 0.25,
   y: 15 + (i % 2 === 0 ? -2 : 2),
@@ -66,6 +67,7 @@ test("a slow highlighter is composited once per contact, including reversals and
     width: 16,
     points: [],
   };
+
   const points = [10, 10, 12, 15, 17, 20, 19, 16, 15, 17, 22, 25, 28, 28, 30];
   for (const [index, x] of points.entries()) {
     stroke.points.push({ x, y: 25, pressure: 0.5 });

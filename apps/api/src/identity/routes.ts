@@ -16,18 +16,22 @@ const cookieOptions = {
   secure: true,
   sameSite: "Strict",
 } as const;
+
 const login = z.strictObject({
   login: z.string().min(1).max(254),
   password: z.string().min(1).max(512),
 });
+
 const verify = z.strictObject({
   challenge: z.string().length(43),
   code: z.string().regex(/^\d{6}$/),
 });
+
 const recover = z.strictObject({
   login: z.string().min(1).max(254),
   code: z.string().min(1).max(100),
 });
+
 const reset = z.strictObject({
   resetGrant: z.string().length(43),
   password: z.string().min(1).max(512),

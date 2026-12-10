@@ -15,6 +15,7 @@ export async function exerciseExports(
       name: "export_note",
       arguments: { noteId: note.id, revision },
     });
+
     const data = queued.structuredContent;
     if (
       !data ||
@@ -27,6 +28,7 @@ export async function exerciseExports(
     expect(data).toMatchObject({ sourceRevision: revision, status: "pending" });
     return data.jobId;
   };
+
   const jobId = await request(2);
   const poll = () => client.callTool({ name: "get_export", arguments: { jobId } });
   let response = await poll();

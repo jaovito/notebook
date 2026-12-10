@@ -2,6 +2,7 @@ declare const __SHELL__: readonly string[];
 declare const __CACHE__: string;
 const worker = globalThis as unknown as ServiceWorkerGlobalScope;
 const publicFiles = new Set(__SHELL__);
+
 worker.addEventListener("install", (event) => {
   event.waitUntil(caches.open(__CACHE__).then((cache) => cache.addAll([...publicFiles])));
 });

@@ -41,6 +41,7 @@ export function enrollment(
     revision: version,
     purpose: "totp",
   });
+
   const setId = crypto.randomUUID();
 
   const codes = Array.from({ length: 8 }, () => {
@@ -52,6 +53,7 @@ export function enrollment(
       revision: version,
       purpose: "recovery",
     });
+
     const verifier = keys.mac("recovery", [ownerId, setId, id, text]);
     return {
       id,
@@ -92,6 +94,7 @@ export function acceptedStep(
     revision: version,
     purpose: "totp",
   });
+
   const totp = otp(Secret.fromBase32(Buffer.from(plaintext).toString()), "Owner");
   const delta = totp.validate({ token: code, window: 1, timestamp: now });
   if (delta === null || delta > 0) {

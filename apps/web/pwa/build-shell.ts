@@ -17,6 +17,7 @@ export function offlineShell(): Plugin {
       ]
         .filter((file) => file !== "sw.js")
         .sort();
+
       const hash = new Bun.CryptoHasher("sha256");
 
       hash.update(await Bun.file(workerPath).arrayBuffer());
@@ -33,6 +34,7 @@ export function offlineShell(): Plugin {
           __CACHE__: JSON.stringify(`notebook-shell-${hash.digest("hex").slice(0, 20)}`),
         },
       });
+
       const script = result.outputs[0];
       if (!result.success || !script) {
         throw new Error("Offline shell build failed.");

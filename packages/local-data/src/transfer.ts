@@ -46,15 +46,18 @@ export async function exportVaultTransfer(key: CryptoKey, vaultId: string) {
     timeline,
     uploaded,
   });
+
   const proof = await seal(key, new TextEncoder().encode(JSON.stringify(metadata)), [
     "vault-transfer",
     1,
     vaultId,
   ]);
+
   const prefix = new Uint8Array(prefixLength);
   prefix.set(magic);
   new DataView(prefix.buffer).setUint32(magic.length, proof.ciphertext.byteLength);
   prefix.set(proof.nonce, magic.length + 4);
+
   return new Blob([prefix, proof.ciphertext, archive], {
     type: "application/octet-stream",
   });
@@ -92,6 +95,7 @@ async function authenticateTransfer(file: Blob, phrase: string) {
     },
     ["vault-transfer", 1, header.vaultId],
   );
+
   const {
     digest: expected,
     uploaded,

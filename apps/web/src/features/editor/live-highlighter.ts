@@ -57,6 +57,7 @@ export class LiveHighlighter {
       context.arc(first.x, first.y, mark.width / 2, 0, Math.PI * 2);
       context.fill();
     }
+
     context.restore();
   }
 }

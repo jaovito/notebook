@@ -29,6 +29,7 @@ export function createDocumentRoutes(
   authorize: (request: Request, write: boolean) => Promise<string | null>,
 ) {
   const app = new Hono<{ Variables: { owner: string; timeline: string } }>();
+
   app.use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     c.header("X-Content-Type-Options", "nosniff");

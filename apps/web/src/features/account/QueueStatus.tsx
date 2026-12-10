@@ -20,6 +20,7 @@ export function QueueStatus() {
         typeof row.lastSuccessfulRenderAt === "string"
           ? new Date(row.lastSuccessfulRenderAt).toLocaleString()
           : "None yet";
+
       const age = row.oldestWaitSeconds === null ? 0 : count(row.oldestWaitSeconds);
       setStatus(
         `Pending: ${count(row.pending)} · Running: ${count(row.running)} · Failed: ${count(row.dead)} · Oldest wait: ${age}s · Last preview: ${last}`,

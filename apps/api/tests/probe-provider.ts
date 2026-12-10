@@ -138,6 +138,7 @@ export async function startFixtureIssuer(resource: URL) {
   });
 
   const handle = provider.callback();
+
   http.on("request", (req, res) => {
     if (req.url?.startsWith("/fixture-consent/")) {
       void consent(provider, req, res, resource.href).catch(() => {
@@ -161,6 +162,7 @@ export async function startFixtureIssuer(resource: URL) {
     verifierSecret: secret,
     introspectionEndpoint: new URL(String(server.introspection_endpoint)),
   };
+
   const client = { client_id: clientId };
 
   return {
@@ -191,6 +193,7 @@ export async function startFixtureIssuer(resource: URL) {
         verifier,
         { ...localOptions, additionalParameters: { resource: resource.href } },
       );
+
       const tokens = await oauth.processAuthorizationCodeResponse(
         server,
         client,

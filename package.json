@@ -22,7 +22,7 @@
     "design:sync": "bun tooling/design/tokens.ts sync",
     "check:design": "bun tooling/design/tokens.ts check",
     "lint": "bun --bun biome ci --error-on-warnings . && bun run check:boundaries && bun run check:design",
-    "lint:fix": "bun --bun biome check --write .",
+    "lint:fix": "bun --bun biome format --write . && bun tooling/biome/fix-statement-spacing.ts && bun --bun biome check --write .",
     "test:unit": "bun test ./apps/ ./tooling/ ./packages/",
     "test:integration": "docker compose up -d --wait db && bun test ./tests/integration",
     "test:api": "docker compose up -d --wait db && bun test ./tests/integration/browser-api.integration.test.ts",

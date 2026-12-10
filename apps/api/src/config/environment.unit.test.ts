@@ -12,6 +12,7 @@ test("PostgreSQL URLs escape development credentials and use separate local role
     NOTEBOOK_APP_PASSWORD: secret,
     DB_HOST_PORT: "32123",
   };
+
   const runtime = new URL(databaseUrl(env));
   const migration = new URL(databaseUrl(env, true));
   expect(decodeURIComponent(runtime.password)).toBe(secret);
@@ -58,6 +59,7 @@ test("startup rejects malformed security flags, insecure origins and corrupted k
     apiSettings({ ...env, NOTEBOOK_LISTEN_DATABASE_URL: "https://db.example.test" }),
   ).rejects.toThrow("NOTEBOOK_LISTEN_DATABASE_URL");
   const path = await mkdtemp(join(tmpdir(), "notebook-invalid-keyring-"));
+
   try {
     const file = join(path, "broken.json");
     await writeFile(file, "secret-material-which-must-never-appear-in-an-error", {

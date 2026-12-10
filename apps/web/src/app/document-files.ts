@@ -21,6 +21,7 @@ export async function importFile(
 ): Promise<NotebookDocument> {
   const originalPdf =
     file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
   const limit = originalPdf ? 50 : 80;
   if (file.size > limit * 1024 * 1024) {
     throw new Error(`File exceeds the ${limit} MiB limit.`);
@@ -29,6 +30,7 @@ export async function importFile(
     const { loadPdf } = await import("@features/pdf");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const pdf = await loadPdf(bytes);
+
     try {
       const item = createDocument(
         file.name.replace(/\.pdf$/i, "").slice(0, 180) || "Imported PDF",
@@ -61,6 +63,7 @@ async function importEditable(json: string, vault: Vault) {
     const data = Uint8Array.from(atob(parsed.originalPdf), (ch) => ch.charCodeAt(0));
     const { loadPdf } = await import("@features/pdf");
     const pdf = await loadPdf(data);
+
     try {
       if (
         item.pages.some(

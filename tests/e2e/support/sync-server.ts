@@ -35,6 +35,7 @@ async function testCertificate() {
   const directory = await mkdtemp(join(tmpdir(), "notebook-browser-tls-"));
   const cert = join(directory, "localhost.pem");
   const key = join(directory, "localhost.key");
+
   try {
     const result = Bun.spawnSync(
       [
@@ -98,10 +99,13 @@ export async function isolatedSyncServer(
   const name = `browser_test_${crypto.randomUUID().replaceAll("-", "")}`;
   await admin`CREATE DATABASE ${admin(name)}`.simple();
   url.pathname = `/${name}`;
+
   const db = new SQL(url.href, { max: 1 });
   url.username = "notebook_app";
   url.password = appRolePassword(Bun.env);
+
   const client = new SQL(url.href, { max: 5 });
+
   let stopServer: (() => Promise<void>) | undefined;
   const close = async () => {
     try {
@@ -116,17 +120,20 @@ export async function isolatedSyncServer(
       }
     }
   };
+
   try {
     await migrate(db);
     const keys = new ServerKeyring({
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     });
+
     const owner = {
       login: "writer@example.test",
       password: randomBytes(30).toString("base64url"),
       uri: "",
     };
+
     await provisionOwner(
       db,
       keys,
@@ -135,6 +142,7 @@ export async function isolatedSyncServer(
         owner.uri = secrets.totpUri;
       },
     );
+
     const app = createHealthApp(async () => {
       await client`SELECT 1`;
     });
@@ -153,6 +161,7 @@ export async function isolatedSyncServer(
           return shell(request);
         }
         url.pathname = url.pathname.slice(4);
+
         const proxied = new Request(url, request);
         const operation =
           url.pathname === "/v1/sync/operations" && request.method === "POST";
@@ -169,6 +178,7 @@ export async function isolatedSyncServer(
         return response;
       },
     });
+
     let listener: SQL | undefined;
     stopServer = async () => {
       await server.stop(true);
@@ -186,6 +196,7 @@ export async function isolatedSyncServer(
       }),
     );
     app.route("/v1", createDocumentRoutes(documents, browser.authorize));
+
     return {
       origin,
       owner,

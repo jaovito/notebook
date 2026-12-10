@@ -16,6 +16,7 @@ async function inspectInk(
   const rect = canvas.getBoundingClientRect();
   const frame = () =>
     new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
   const y = 150;
   function send(type: string, x: number) {
     const up = type === "pointerup";
@@ -40,9 +41,11 @@ async function inspectInk(
     if (width >= 768 && height >= 1024) {
       fullClears++;
     }
+
     originalClear.call(this, x, top, width, height);
   };
   const visible: boolean[] = [];
+
   try {
     for (const x of options.starts) {
       if (options.draw) {
@@ -80,11 +83,13 @@ test("consecutive pen strokes remain visible and durable while local writes and 
     ignoreHTTPSErrors: secure,
     serviceWorkers: "block",
   });
+
   const page = await context.newPage();
   let resumeUpload = () => {};
   const uploadGate = new Promise<void>((resolve) => {
     resumeUpload = resolve;
   });
+
   try {
     await signIn(page, server, false, "tap");
     await page.getByRole("button", { name: "New document" }).tap();
@@ -92,6 +97,7 @@ test("consecutive pen strokes remain visible and durable while local writes and 
     await page.getByRole("button", { name: "Create document" }).tap();
 
     const endpoint = "**/api/v1/sync/operations";
+
     await page.route(
       endpoint,
       async (route) => {

@@ -16,9 +16,11 @@ export function DeviceStorage({ saveTimes }: { saveTimes: readonly number[] }) {
       const shell = registration?.active
         ? "Offline app ready."
         : "Open online to finish installing the offline app.";
+
       const state = persistent
         ? "Persistent storage granted."
         : "The browser manages storage availability.";
+
       const update = registration?.waiting
         ? " An update is ready. Lock the vault and close all Notebook tabs to apply it."
         : "";

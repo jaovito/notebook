@@ -26,6 +26,7 @@ function mergeList<T extends { id: string }>(
     values
       .filter((v) => original.has(v.id) && mine.has(v.id) && theirs.has(v.id))
       .map((v) => v.id);
+
   const order = select(shared(base), shared(local), shared(remote));
   const ids = new Set([...order, ...remote.map((v) => v.id), ...local.map((v) => v.id)]);
   const result: T[] = [];

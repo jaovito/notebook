@@ -32,6 +32,7 @@ export function postgresProbe(database: SQL): ProbeRepository {
             ProbePage[]
           >`SELECT revision, shape FROM mcp_probe.page WHERE id = 1 FOR UPDATE`,
         );
+
         const [previous] = await tx<Receipt[]>`
           SELECT base_revision AS "baseRevision", shape, revision FROM mcp_probe.receipts
           WHERE operation_id = ${operation.operationId}

@@ -226,10 +226,12 @@ export function LibraryPage({
     const same = documents.find(
       (doc) => doc.notebook === item.notebook && doc.folder === item.folder,
     );
+
     const previous = documents.find((doc) => doc.id === item.id);
     const preserved =
       !previous ||
       (previous.notebook === item.notebook && previous.folder === item.folder);
+
     const inherited = preserved ? item.notebookId : undefined;
     save({
       ...item,

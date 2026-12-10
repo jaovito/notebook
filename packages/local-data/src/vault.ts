@@ -82,6 +82,7 @@ export class Vault {
           row.id,
           row.revision,
         ]);
+
         const document = documentSchema.parse(
           JSON.parse(new TextDecoder().decode(plaintext)),
         );
@@ -96,6 +97,7 @@ export class Vault {
   async save(document: NotebookDocument, expected: number): Promise<number> {
     const revision = expected + 1;
     const { row, pending } = await this.writer.prepare(document, revision);
+
     await db.transaction("rw", db.documents, db.pending, async () => {
       const previous = await db.documents.get(document.id);
       if ((previous?.revision ?? 0) !== expected) {

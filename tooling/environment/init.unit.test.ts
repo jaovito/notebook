@@ -6,6 +6,7 @@ import { initializeEnvironment } from "./init";
 
 test("concurrent initialization creates one private set of distinct credentials and preserves it", async () => {
   const directory = await mkdtemp(join(tmpdir(), "notebook-env-test-"));
+
   try {
     const results = await Promise.all([
       initializeEnvironment(directory),

@@ -25,6 +25,7 @@ export async function initializeLocalKeyring(db: SQL, path: string) {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = `${path}.${crypto.randomUUID()}`;
   const handle = await open(temporary, "wx", 0o600);
+
   try {
     const key = randomBytes(32).toString("base64");
     await handle.writeFile(

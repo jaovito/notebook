@@ -25,12 +25,15 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     });
+
     const password = "Isolated notebook fixture passphrase!";
     const login = "owner@unit.test";
     let uri = "";
+
     await provisionOwner(admin, keys, { login, password }, async (secrets) => {
       uri = secrets.totpUri;
     });
+
     const identity = await createIdentity(db, keys);
 
     const challenge = await identity.login(login, password, "127.0.0.1", "fixture");
@@ -75,6 +78,7 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
       port: 0,
       fetch: () => new Response(null, { status: 503 }),
     });
+
     const proxy = await startNotebookProxy(service.url);
     const origin = proxy.url.origin;
     const browser = browserAuth(identity, keys, origin, "127.0.0.1");
@@ -97,6 +101,7 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
     });
     const grantPath = (path: string) =>
       new URL(`/api/v1/integrations/grants${path === "/" ? "" : path}`, proxy.url);
+
     let cookie = `__Host-session=${actor.sessionToken}`;
     let csrf = actor.csrfToken;
     const post = (path: string, body: object) =>
@@ -110,11 +115,13 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
         },
         body: JSON.stringify(body),
       });
+
     const input = {
       subject,
       notebookIds: [note.id],
       scopes: [...grantScopes],
     };
+
     try {
       await admin`UPDATE identity.sessions SET verified_at=now()-interval '1 hour' WHERE digest=${digest(actor.sessionToken)}`;
       expect((await post("/", input)).status).toBe(403);
@@ -146,6 +153,7 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
       const readOnly = await issuer.issue("pages:read");
       const client = await probeClient(resource, token);
       const reader = await probeClient(resource, readOnly);
+
       try {
         expect((await reader.listTools()).tools.map((t) => t.name)).toEqual([
           "get_page_image",
@@ -160,6 +168,7 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
             name: "get_page_image",
             arguments: { noteId: note.id, pageId: note.pages[0]?.id, revision: 1 },
           });
+
         let image = await readImage();
         for (
           let attempt = 0;
@@ -184,8 +193,10 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
           pageId: note.pages[0]?.id,
           blocks: [{ text: "Solve for x", x: 40, y: 80 }],
         };
+
         const append = () =>
           client.callTool({ name: "append_note_blocks", arguments: args });
+
         const wrote = await append();
         expect(wrote.structuredContent).toMatchObject({
           outcome: "committed",
@@ -196,6 +207,7 @@ test("notebook MCP checks consent, revision, refresh age and scope on live OAuth
           resource,
           await issuer.issue("notes:create"),
         );
+
         try {
           const status = await onlyCreate.callTool({
             name: "get_operation_status",

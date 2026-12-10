@@ -9,6 +9,7 @@ export async function download(
     page.waitForEvent("download"),
     page.getByRole("button", { name, exact: true })[action](),
   ]);
+
   const path = await file.path();
   if (!path) {
     throw new Error("The browser could not save the file.");

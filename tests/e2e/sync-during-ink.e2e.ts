@@ -47,6 +47,7 @@ test("a remote pull interrupted by pen input preserves the next local revision a
   const a = await first.newPage();
   const b = await second.newPage();
   const gate = Promise.withResolvers<void>();
+
   try {
     await signIn(a, server, true);
     await signIn(b, server);
@@ -65,6 +66,7 @@ test("a remote pull interrupted by pen input preserves the next local revision a
     await sync(b);
 
     const feed = "**/api/v1/sync/changes?*";
+
     await a.route(
       feed,
       async (route) => {

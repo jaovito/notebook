@@ -115,6 +115,7 @@ export class PreviewJobs {
       job.page_index,
       job.renderer,
     );
+
     const envelope = this.keys.encrypt(bytes, context);
     const inserted = await this.database`
       WITH confirmed AS (
@@ -131,6 +132,7 @@ export class PreviewJobs {
     const document = (
       await this.records.read(job.owner_id, job.document_id, job.revision)
     )?.document;
+
     const page: NotebookPage | undefined = document?.pages[job.page_index];
     if (!document || !page || job.renderer !== rendererVersion) {
       throw new Error("Unsupported preview source.");
@@ -139,6 +141,7 @@ export class PreviewJobs {
       page.pdfPageIndex !== undefined && document.pdfAssetId
         ? await this.assets.get(job.owner_id, document.pdfAssetId)
         : null;
+
     const bytes = await renderPreview(page, pdf);
     await this.finish(job, bytes);
   }
@@ -165,6 +168,7 @@ export class PreviewJobs {
         renewing = false;
       }
     }, 15000);
+
     try {
       await this.attempt(job);
     } catch {

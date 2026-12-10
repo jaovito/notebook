@@ -35,6 +35,7 @@ async function checkRevisions(docs: Documents, owner: string, other: string) {
     expectedRevision: 1,
     document: { ...original, title },
   }));
+
   const results = await Promise.all(writes.map((write) => docs.push(owner, write)));
   expect(results.map((result) => result.outcome).sort()).toEqual([
     "committed",
@@ -212,6 +213,7 @@ async function checkBatch(db: SQL, docs: Documents, owner: string) {
     expectedRevision: 0,
     document: createDocument(`Offline page ${index + 1}`, "Batch"),
   }));
+
   const timeline = await docs.timeline();
   const push = () =>
     app.request("/sync/batch", {
@@ -219,6 +221,7 @@ async function checkBatch(db: SQL, docs: Documents, owner: string) {
       headers: { "Content-Type": "application/json", "X-Sync-Timeline": timeline },
       body: JSON.stringify({ operations }),
     });
+
   const result = await push();
   expect(result.status).toBe(200);
   expect(await (await push()).json()).toEqual(await result.json());
@@ -266,11 +269,14 @@ test("encrypted revisions, scoped sync, PDF previews and fenced durable jobs", a
   const name = `document_test_${crypto.randomUUID().replaceAll("-", "")}`;
   await admin`CREATE DATABASE ${admin(name)}`.simple();
   base.pathname = `/${name}`;
+
   const db = new SQL(base.href, { max: 2 });
   const runtime = new URL(base);
   runtime.username = "notebook_app";
   runtime.password = appRolePassword(Bun.env);
+
   const client = new SQL(runtime.href, { max: 6 });
+
   try {
     await migrate(db);
     const owner = crypto.randomUUID();
@@ -280,6 +286,7 @@ test("encrypted revisions, scoped sync, PDF previews and fenced durable jobs", a
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     });
+
     const docs = createDocuments(client, keys);
     const jobs = new PreviewJobs(
       client,
@@ -287,6 +294,7 @@ test("encrypted revisions, scoped sync, PDF previews and fenced durable jobs", a
       new Records(client, keys),
       new PdfAssets(client, keys),
     );
+
     const document = await checkRevisions(docs, owner, other);
     const [row] =
       await db`SELECT envelope::text AS encrypted FROM documents.revisions WHERE owner_id=${owner} LIMIT 1`;

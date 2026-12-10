@@ -17,6 +17,7 @@ test("a rough square snaps to equal perpendicular sides and can rotate or scale 
     [11, 45],
     [10, 11],
   );
+
   const square = recognizeShape(original);
   expect(square?.kind).toBe("square");
   if (!square) {

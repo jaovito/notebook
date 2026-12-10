@@ -47,6 +47,7 @@ async function fixtureKey(home: string, name: string) {
     },
     65536,
   );
+
   const match = /^fpr:::::::::([A-F0-9]+):/m.exec(listing);
   if (!match?.[1]) {
     throw new Error("Missing ephemeral test fingerprint.");
@@ -56,6 +57,7 @@ async function fixtureKey(home: string, name: string) {
 
 async function seedBackup(db: SQL, keys: ServerKeyring) {
   let oldCode = "";
+
   await provisionOwner(
     db,
     keys,
@@ -67,6 +69,7 @@ async function seedBackup(db: SQL, keys: ServerKeyring) {
       oldCode = info.recoveryCodes[0] ?? "";
     },
   );
+
   const [row] = await db<{ id: string }[]>`SELECT id FROM identity.owner_login`;
   if (!row) {
     throw new Error("No backup fixture owner.");
@@ -242,6 +245,7 @@ async function verifyDivergentHistory(
     operationId: crypto.randomUUID(),
     document: { ...fixture.doc, title: "Unsent device edit" },
   };
+
   const write = await app.request("/sync/operations", {
     method: "POST",
     headers,
@@ -273,25 +277,31 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
   await mkdir(home, { mode: 0o700 });
   const admin = new SQL(url.href, { max: 1 });
   const source = `notebook_drill_${crypto.randomUUID().replaceAll("-", "")}`;
+
   let restoredName: string | undefined;
   let created = false;
+
   try {
     const signer = await fixtureKey(home, "Data recipient <data@example.test>");
     const keyRecipient = await fixtureKey(home, "Key recipient <keys@example.test>");
     await admin`CREATE DATABASE ${admin(source)}`.simple();
     created = true;
+
     const sourceUrl = new URL(url);
     sourceUrl.pathname = `/${source}`;
+
     const db = new SQL(sourceUrl.href, { max: 3 });
     const config = {
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     };
+
     const rotated = {
       activeKeyId: "v2",
       indexKeyId: "v1",
       keys: { ...config.keys, v2: randomBytes(32).toString("base64") },
     };
+
     const operator = { url: sourceUrl, signer, gnupgHome: home, compose: true };
     const fixture = await (async () => {
       try {
@@ -305,6 +315,7 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
         await db.close();
       }
     })();
+
     const files = await createBackup({
       ...operator,
       keyRecipient,
@@ -313,6 +324,7 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
       keyRoot: join(directory, "keys"),
       getKeys: () => Promise.resolve(JSON.stringify(rotated)),
     });
+
     const live = new SQL(sourceUrl.href, { max: 2 });
     const prior = await advanceBranch(
       live,
@@ -320,6 +332,7 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
       fixture,
       "Acknowledged device edit after the backup",
     ).finally(() => live.close());
+
     const restore = {
       ...operator,
       url,
@@ -332,9 +345,12 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
     );
     const result = await restoreBackup(restore);
     restoredName = result.name;
+
     const restored = new URL(url);
     restored.pathname = `/${result.name}`;
+
     const target = new SQL(restored.href, { max: 4 });
+
     try {
       await verifyAccess(target, result.output, fixture);
       await verifyContent(target, result.output, fixture);

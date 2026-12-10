@@ -70,8 +70,10 @@ export async function seedDemo() {
       throw new Error("Demo keyring unavailable.");
     }
     const password = `${randomBytes(24).toString("base64url")}-Aa4!`;
+
     await provisionOwner(db, keys, { login, password }, async (secrets) => {
       const staging = `${accountFile}.${crypto.randomUUID()}`;
+
       try {
         await writeFile(
           staging,

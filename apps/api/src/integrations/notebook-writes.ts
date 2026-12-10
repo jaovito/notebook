@@ -14,16 +14,19 @@ const reference = {
   baseRevision: revision,
   pageId: z.string().min(1).max(128),
 };
+
 const block = z.strictObject({
   text,
   x: z.number().min(0).max(768),
   y: z.number().min(0).max(1024),
 });
+
 const annotations = {
   openWorldHint: false,
   idempotentHint: true,
   destructiveHint: false,
 };
+
 const missing = () => result({ error: "unavailable" }, true);
 
 export function registerWrites(server: McpServer, access: NotebookAccess) {
@@ -44,6 +47,7 @@ export function registerWrites(server: McpServer, access: NotebookAccess) {
     const requestDigest = new Bun.CryptoHasher("sha256")
       .update(JSON.stringify([scope, request]))
       .digest("hex");
+
     const [receipt] = await db<
       {
         grant_id: string;
@@ -180,6 +184,7 @@ export function registerWrites(server: McpServer, access: NotebookAccess) {
           grant.notebookIds,
           input.baseRevision,
         );
+
         const page = record?.document.pages.find((p) => p.id === input.pageId);
         if (!record || !page) {
           return missing();
@@ -190,6 +195,7 @@ export function registerWrites(server: McpServer, access: NotebookAccess) {
             id: `${input.operationId}-${index}`,
           })),
         );
+
         return publish(
           "notes:append",
           input.operationId,
@@ -228,6 +234,7 @@ export function registerWrites(server: McpServer, access: NotebookAccess) {
           strokes: [],
           texts: [{ id: input.operationId, x: 40, y: 64, text: input.feedback }],
         });
+
         return publish(
           "notes:append",
           input.operationId,
@@ -260,6 +267,7 @@ export function registerWrites(server: McpServer, access: NotebookAccess) {
           grant.notebookIds,
           input.baseRevision,
         );
+
         const page = record?.document.pages.find((p) => p.id === input.pageId);
         if (!record || !page) {
           return missing();

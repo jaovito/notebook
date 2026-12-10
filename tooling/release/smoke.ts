@@ -15,6 +15,7 @@ async function run(
     stderr: "inherit",
     stdin: input ?? "ignore",
   });
+
   const [code, out] = await Promise.all([
     child.exited,
     new Response(child.stdout).text(),
@@ -41,6 +42,7 @@ async function smoke() {
     "-f",
     join(temp, "database.yaml"),
   ];
+
   const passwords = Array.from({ length: 3 }, () => randomBytes(24).toString("hex"));
   const [admin, migrator, app] = passwords;
   const secret = join(temp, "secret");
@@ -57,7 +59,9 @@ async function smoke() {
     NOTEBOOK_API_IMAGE: "",
     NOTEBOOK_WEB_IMAGE: "",
   };
+
   let started = false;
+
   try {
     await mkdir(secret, { mode: 0o755 });
     await writeFile(
@@ -186,6 +190,7 @@ MCP_INTROSPECTION_SECRET_FILE=/run/notebook/introspection.txt
     const unavailable = await fetch(new URL("/api/ready", origin), {
       signal: AbortSignal.timeout(15000),
     });
+
     const live = await fetch(new URL("/api/health", origin));
     if (unavailable.status !== 503 || !live.ok) {
       throw new Error("Service health did not distinguish database loss.");

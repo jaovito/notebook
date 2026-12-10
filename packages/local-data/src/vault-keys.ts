@@ -18,12 +18,14 @@ function deriveKey(phrase: string, salt: Uint8Array<ArrayBuffer>) {
       worker.terminate();
       reject(new Error("The vault key worker could not start."));
     };
+
     worker.postMessage({ phrase, salt });
   });
 }
 
 async function wrappingKey(phrase: string, salt: Uint8Array<ArrayBuffer>) {
   const raw = await deriveKey(phrase, salt);
+
   try {
     return await importAesKey(raw);
   } finally {
@@ -37,6 +39,7 @@ export async function newVaultKeys(phrase: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const vaultId = crypto.randomUUID();
+
   try {
     const kek = await wrappingKey(phrase, salt);
     const wrapped = await seal(kek, raw, ["vault-key", 1, vaultId]);
@@ -55,6 +58,7 @@ export async function openVaultKey(phrase: string, header: Header | undefined) {
   const bytes = new Uint8Array(
     await open(kek, header.wrapped, ["vault-key", 1, header.vaultId]),
   );
+
   try {
     return await importAesKey(bytes);
   } finally {

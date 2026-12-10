@@ -17,9 +17,11 @@ test("saturated database connections degrade readiness and recover after release
   const url = new URL("/notebook_test", migrationUrl());
   requireLocalFixtureDatabase(url.href, true);
   const db = new SQL(url.href, { max: 1 });
+
   try {
     const reserved = await db.reserve();
     const health = createHealthApp(() => checkDatabase(db, 200));
+
     try {
       expect((await health.request("/ready")).status).toBe(503);
     } finally {
@@ -69,7 +71,9 @@ async function restartDuringRender(db: SQL, runtimeUrl: string, keyFile: string)
       stdout: "ignore",
       stderr: "ignore",
     });
+
   let instance: ReturnType<typeof start> | undefined;
+
   try {
     await db.begin(async (barrier) => {
       await barrier`LOCK TABLE documents.previews IN ACCESS EXCLUSIVE MODE`;
@@ -116,10 +120,12 @@ test("a process killed during preview publication resumes the committed revision
   const admin = new SQL(original.href);
   const name = `notebook_crash_${crypto.randomUUID().replaceAll("-", "")}`;
   const path = await mkdtemp(join(tmpdir(), "notebook-crash-"));
+
   try {
     await admin`CREATE DATABASE ${admin(name)}`.simple();
     const url = new URL(`/${name}`, original);
     const db = new SQL(url.href, { max: 4 });
+
     try {
       await migrate(db);
       const keys = join(path, "keys.json");

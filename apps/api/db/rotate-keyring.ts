@@ -103,6 +103,7 @@ async function rotateBatch(db: SQL, keys: ServerKeyring, store: Store) {
               revision: row.revision,
               purpose: store.purpose,
             };
+
       const wrapped = keys.rewrapKey(row.packet, context);
       await tx.unsafe(update, [JSON.stringify(wrapped), row.position]);
     }
@@ -138,7 +139,9 @@ export async function prepareKeyring(
     activeKeyId: name,
     keys: { ...config.keys, [name]: randomBytes(32).toString("base64") },
   };
+
   const file = await open(output, "wx", 0o600);
+
   try {
     await file.writeFile(JSON.stringify(next));
     await file.sync();

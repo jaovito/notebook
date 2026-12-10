@@ -95,6 +95,7 @@ class LocalPdfSession implements PdfSession {
       }
       const url = URL.createObjectURL(blob);
       this.urls.add(url);
+
       return {
         url,
         size: { width, height },
@@ -146,6 +147,7 @@ export async function loadPdf(
     maxImageSize: 16_777_216,
     canvasMaxAreaInBytes: 32 * 1024 * 1024,
   });
+
   const stop = () => {
     void task.destroy();
   };

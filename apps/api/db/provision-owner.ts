@@ -72,10 +72,13 @@ async function readCredentials() {
       if (!hidden) {
         process.stderr.write(chunk);
       }
+
       done();
     },
   });
+
   const terminal = createInterface({ input: process.stdin, output, terminal: true });
+
   try {
     const login = await terminal.question("Owner email: ");
     process.stderr.write("Owner password (hidden): ");
@@ -105,6 +108,7 @@ if (import.meta.main) {
       const text = `${JSON.stringify(secrets, null, 2)}\n`;
       if (output) {
         const file = await open(output, "wx", 0o600);
+
         try {
           await file.writeFile(text);
           await file.sync();

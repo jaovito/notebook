@@ -31,11 +31,13 @@ async function readSnapshot(record: ArchivedRow, key: CryptoKey, vaultId: string
     key: "",
     assets: "",
   }[record.table];
+
   const aad: (string | number)[] = [purpose, 1, vaultId, documentId, record.revision];
   if (record.table === "pending") {
     aad.push(record.id);
   }
   const bytes = new Uint8Array(await open(key, await record.read(), aad));
+
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
     const document = documentSchema.parse(value);
@@ -87,6 +89,7 @@ export async function restoreRecoveryArchive(file: Blob, phrase: string) {
       .filter((r) => r.table === "assets")
       .map((r) => [r.id, crypto.randomUUID()]),
   );
+
   const notebooks = new Map<string, string>();
   const documents: RecordRow[] = [];
   const pending: PendingRow[] = [];
@@ -101,6 +104,7 @@ export async function restoreRecoveryArchive(file: Blob, phrase: string) {
           record.id,
         ]),
       );
+
       try {
         if (!bytes.length || bytes.length > 50 * 1024 * 1024) {
           throw new Error("An archived PDF has an invalid size.");

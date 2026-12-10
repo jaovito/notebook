@@ -148,6 +148,7 @@ export async function createIdentity(database: SQL, keys: ServerKeyring) {
         password,
         owner?.password_phc ?? dummyHash,
       );
+
       const upgradedPhc =
         matches && owner && needsPasswordUpgrade(owner.password_phc)
           ? await Bun.password.hash(password, hashOptions)
@@ -275,6 +276,7 @@ export async function createIdentity(database: SQL, keys: ServerKeyring) {
         { set_id: string; key_id: string; verifier: string }[]
       >`SELECT set_id,key_id,verifier FROM identity.recovery_codes
         WHERE id=${id} AND owner_id=${owner.id} AND version=${owner.factor_version} AND used_at IS NULL FOR UPDATE`;
+
       const verifier = keys.mac(
         "recovery",
         [owner.id, row?.set_id ?? "", id, (match[2] ?? "").toUpperCase()],

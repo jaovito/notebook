@@ -67,6 +67,7 @@ export class InkLayer {
       }
       context.stroke();
     }
+
     context.restore();
     this.erasePreview = true;
   }

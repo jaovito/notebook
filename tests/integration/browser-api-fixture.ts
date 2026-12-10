@@ -47,14 +47,17 @@ export function withBrowserApi(run: (fixture: BrowserApi) => Promise<void>) {
       activeKeyId: "v1",
       keys: { v1: randomBytes(32).toString("base64") },
     });
+
     const owner = {
       login: "fixture-owner@example.test",
       password: randomBytes(32).toString("base64url"),
       uri: "",
     };
+
     await provisionOwner(admin, keys, ownerCredentials(owner), async ({ totpUri }) => {
       owner.uri = totpUri;
     });
+
     const identity = await createIdentity(db, keys);
     const documents = createDocuments(db, keys);
 
@@ -69,6 +72,7 @@ export function withBrowserApi(run: (fixture: BrowserApi) => Promise<void>) {
         return api.fetch(request, { peerAddress: listener.requestIP(request)?.address });
       },
     });
+
     try {
       const origin = server.url.origin;
       const browser = browserAuth(identity, keys, origin);

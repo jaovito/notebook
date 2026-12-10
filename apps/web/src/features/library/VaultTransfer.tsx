@@ -7,6 +7,7 @@ export function VaultTransferDownload({ transfer }: { transfer: () => Promise<Bl
   const [file, setFile] = useState<Blob | null>(null);
   const [error, setError] = useState("");
   const link = useRef<HTMLAnchorElement>(null);
+
   useEffect(() => {
     if (file && link.current) {
       const url = URL.createObjectURL(file);

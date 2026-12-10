@@ -14,6 +14,7 @@ export function registerExports(
     return;
   }
   const unavailable = () => result({ error: "unavailable" }, true);
+
   server.registerTool(
     "export_note",
     {

@@ -94,6 +94,7 @@ export function SignInDialog({ onDismiss, onSignIn }: Props) {
         if (Array.isArray(result.recoveryCodes)) {
           setRecovery(result.recoveryCodes.map(stringValue));
         }
+
         setGrant("");
         setStage("verify");
       }

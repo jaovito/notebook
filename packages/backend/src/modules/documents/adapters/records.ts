@@ -61,6 +61,7 @@ export class Records {
   async read(ownerId: string, id: string, at?: number): Promise<Revision | null> {
     const filter =
       at === undefined ? this.database`` : this.database`AND revision = ${at}`;
+
     const [row] = await this.database<RevisionRow[]>`
       SELECT document_id, revision, envelope FROM documents.revisions
       WHERE owner_id = ${ownerId} AND document_id = ${id} ${filter}
@@ -112,6 +113,7 @@ export class Records {
       ? this
           .database`AND notebook_id = ANY(${this.database.array([...notebookIds], "UUID")})`
       : this.database``;
+
     const after = afterId ? this.database`AND document_id > ${afterId}` : this.database``;
     const rows = await this.database<RevisionRow[]>`
       SELECT document_id,revision,envelope FROM (SELECT DISTINCT ON (document_id) document_id,revision,envelope,notebook_id
@@ -128,12 +130,14 @@ export class Records {
   async history(ownerId: string, documentId: string, before?: number) {
     const bound =
       before === undefined ? this.database`` : this.database`AND revision < ${before}`;
+
     const rows = await this.database<
       { revision: number; source: "owner" | "mcp"; createdAt: Date }[]
     >`
       SELECT revision,source,created_at AS "createdAt" FROM documents.revisions
       WHERE owner_id=${ownerId} AND document_id=${documentId} ${bound} ORDER BY revision DESC LIMIT 33
     `;
+
     const revisions = rows.slice(0, 32);
     return {
       revisions,
@@ -202,6 +206,7 @@ export class Records {
     const digest = new Bun.CryptoHasher("sha256")
       .update(JSON.stringify([source, expectedRevision, body]))
       .digest("hex");
+
     const revision = expectedRevision + 1;
     const envelope = this.keys.encrypt(encoder.encode(body), {
       ownerId,

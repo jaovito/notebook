@@ -92,6 +92,7 @@ export function tokenVerifier(config: ProbeConfig) {
             config.introspectionEndpoint.protocol === "http:",
         },
       );
+
       const claims = await oauth.processIntrospectionResponse(server, client, response);
       const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
       const valid =

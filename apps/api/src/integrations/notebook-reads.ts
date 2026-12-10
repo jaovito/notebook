@@ -18,6 +18,7 @@ function snippets(records: Revision[], query: string) {
       document.title,
       ...document.pages.flatMap((page) => page.texts.map((block) => block.text)),
     ].join("\n");
+
     const index = body.toLowerCase().indexOf(needle);
     if (index !== -1) {
       notes.push({
@@ -54,6 +55,7 @@ export function registerReads(
           .filter((id) => !after || id > after)
           .sort()
           .slice(0, limit + 1);
+
         const samples = await notebookSamples(db, owner, ids.slice(0, limit));
         const notebooks = [];
         for (const sample of samples) {

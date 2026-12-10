@@ -24,6 +24,7 @@ async function fromDesign(directory: string) {
   sheet.walkComments((comment) => {
     comment.remove();
   });
+
   const formatted = Bun.spawnSync(
     [process.execPath, "--bun", "biome", "format", "--stdin-file-path", tokenPath],
     { cwd: root, stdin: Buffer.from(sheet.toString()), stdout: "pipe", stderr: "pipe" },
@@ -49,9 +50,11 @@ async function check(directory?: string) {
     );
   }
   const tokens = new Set<string>();
+
   postcss.parse(snapshot).walkDecls(/^--/, ({ prop }) => {
     tokens.add(prop);
   });
+
   const errors: string[] = [];
   for (const file of new Bun.Glob(`${styles}/**/*.css`).scanSync({ cwd: root })) {
     if (file === tokenPath) {
@@ -59,12 +62,14 @@ async function check(directory?: string) {
     }
     const sheet = postcss.parse(await Bun.file(join(root, file)).text(), { from: file });
     const variables = new Set(tokens);
+
     sheet.walkDecls(/^--/, (declaration) => {
       if (tokens.has(declaration.prop)) {
         errors.push(
           `${file}:${declaration.source?.start?.line}: cannot override ${declaration.prop}`,
         );
       }
+
       variables.add(declaration.prop);
     });
     sheet.walkDecls((declaration) => {

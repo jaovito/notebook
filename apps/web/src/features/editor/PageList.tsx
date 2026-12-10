@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 export function usePanel(minimumWidth: number) {
   const query = `(min-width: ${minimumWidth}px)`;
   const [open, setOpen] = useState(() => window.matchMedia(query).matches);
+
   useEffect(() => {
     const media = window.matchMedia(query);
     const resize = () => setOpen(media.matches);

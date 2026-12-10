@@ -3,8 +3,10 @@ import { isBuiltin } from "node:module";
 const webSource = "apps/web/src/";
 const serverPackages =
   /^(?:bun(?::|$)|hono(?:\/|$)|pg(?:\/|$)|postgres(?:\/|$)|drizzle-orm(?:\/|$)|@neondatabase\/serverless(?:\/|$))/;
+
 const browserWorkspaces =
   /^packages\/(?:contracts|crypto-core|document-model|ink-core|ink-web|local-data)\//;
+
 const pureWorkspaces = /^packages\/(?:document-model|ink-core|local-data)\//;
 const privateFile = /(?:^|\/)\.env(?:\.|$)|\.(?:key|pem|sql)$/i;
 const backendModule = /^packages\/backend\/src\/modules\/([^/]+)\/([^/]+)/;
@@ -81,6 +83,7 @@ export function boundaryViolation(from: string, to: string, specifier: string) {
   const testOnly = /\.(?:test|spec)\.tsx?$/.test(from) && specifier === "bun:test";
   const serverImport =
     !testOnly && (isBuiltin(specifier) || serverPackages.test(specifier));
+
   const browser = from.startsWith(webSource) || browserWorkspaces.test(from);
 
   if (

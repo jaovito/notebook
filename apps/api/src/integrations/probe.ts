@@ -17,6 +17,7 @@ const identifiers = {
 
 function probeServer(repository: ProbeRepository, auth: AuthInfo | undefined) {
   const server = new McpServer({ name: "notebook-geometry-probe", version: "0.1.0" });
+
   server.registerTool(
     "get_page_image",
     {

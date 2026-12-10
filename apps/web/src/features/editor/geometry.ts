@@ -104,6 +104,7 @@ export function zoomView(
     Math.min(0.3, fitView(size, view.quarterTurns, view.paper).scale),
     3,
   );
+
   const ratio = scale / view.scale;
 
   return frameView(

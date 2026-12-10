@@ -18,6 +18,7 @@ interface Props {
 // Text sits above both ink layers, as it does in page and PDF exports.
 export function PageText({ texts, size, color }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+
   useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) {

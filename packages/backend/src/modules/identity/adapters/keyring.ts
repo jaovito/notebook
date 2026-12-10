@@ -151,6 +151,7 @@ export class ServerKeyring {
     context: SecretContext,
   ): Pick<Envelope, "keyId" | "wrapped"> {
     const dek = this.#unwrap(envelope, context);
+
     try {
       return {
         keyId: this.activeKeyId,

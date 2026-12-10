@@ -62,6 +62,7 @@ test("an encrypted archive restores editable pending notes and immutable PDF byt
     expect(encrypted.includes(Buffer.from(secret))).toBe(false);
   }
   const target = await browser.newContext({ baseURL: baseURL ?? page.url() });
+
   try {
     const restored = await target.newPage();
     await restored.goto("/");
