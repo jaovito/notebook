@@ -1,7 +1,9 @@
 export { documentSchema } from "@caderno/document-model";
-export { previewContext } from "./adapters/preview-format";
-export type { WriteGuard } from "./adapters/revision-writer";
-export { rotateTimeline, TimelineChanged } from "./adapters/timeline";
-export { createDocuments, type Documents } from "./composition";
-export { assetLimit, InvalidPdf } from "./domain/pdf-asset";
-export type { Operation, Revision } from "./domain/revision";
+export { maximumPdfBytes as assetLimit } from "@caderno/document-model/render";
+export type { Operation } from "./application/dtos/commit-revision.dto";
+export { createDocuments, type Documents, type WriteGuard } from "./composition";
+export type { Revision } from "./domain/entities/revision.entity";
+export { InvalidPdf } from "./domain/errors/invalid-pdf.error";
+export { TimelineChanged } from "./domain/errors/timeline-changed.error";
+export { previewContext } from "./infrastructure/crypto/preview-context.codec";
+export { rotateTimeline } from "./infrastructure/repositories/postgres/timeline.repository";

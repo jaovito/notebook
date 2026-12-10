@@ -100,13 +100,14 @@ test("shared contracts and document data remain independent of server and UI fra
 
 test("a backend domain cannot depend on adapters, runtime services or another context's internals", async () => {
   const errors = await inspect({
-    "apps/api/src/modules/identity/domain/session.ts": [
-      'import { database } from "../adapters/database";',
-      'import type { Resource } from "../../documents/domain/resource";',
+    "apps/api/src/modules/identity/domain/entities/session.entity.ts": [
+      'import { database } from "../../infrastructure/repositories/postgres/account.repository";',
+      'import type { Resource } from "../../../documents/domain/entities/resource.entity";',
       'export { SQL } from "bun";',
     ].join("\n"),
-    "apps/api/src/modules/identity/adapters/database.ts": "export const database = 1;",
-    "apps/api/src/modules/documents/domain/resource.ts":
+    "apps/api/src/modules/identity/infrastructure/repositories/postgres/account.repository.ts":
+      "export const database = 1;",
+    "apps/api/src/modules/documents/domain/entities/resource.entity.ts":
       "export interface Resource { id: string }",
   });
 
@@ -131,7 +132,7 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
       'void connection.unsafe<{ sample: number }[]>("SELECT 1");',
       'void connection?.["unsafe"]?.("SELECT 1");',
     ].join("\n"),
-    "apps/api/src/modules/documents/adapters/records.ts":
+    "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts":
       'export const read = () => pool.primary.unsafe("SELECT 1");',
     "apps/api/tests/fixture.ts": raw,
     "apps/api/db/operator.ts": raw,
@@ -139,7 +140,7 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
   });
 
   expect(errors.map((error) => error.split(": ").at(0)).sort()).toEqual([
-    "apps/api/src/modules/documents/adapters/records.ts:1",
+    "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts:1",
     "apps/api/src/routes.ts:2",
     "apps/api/src/routes.ts:3",
   ]);
@@ -168,12 +169,12 @@ test("HTTP adapters and use cases delegate persistence and keep transport framew
     "apps/api/src/documents/routes.ts": 'import type { SQL } from "bun";',
     "apps/api/src/composition/api.ts": 'import type { SQL } from "bun";',
     "apps/api/src/modules/documents/public.ts": "export const marker = true;",
-    "apps/api/src/modules/documents/application/sync.ts": [
-      'import { marker } from "../public";',
+    "apps/api/src/modules/documents/application/use-cases/sync-notes.use-case.ts": [
+      'import { marker } from "../../public";',
       'import type { Hono } from "hono";',
       "const row = await db`SELECT id FROM records`;",
     ].join("\n"),
-    "apps/api/src/modules/documents/adapters/records.ts":
+    "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts":
       "const row = await db`SELECT id FROM records`;",
   });
 
@@ -191,19 +192,25 @@ test("API composition wires repositories while transports call the public contex
       'import { SQL } from "bun";',
       "export const ready = (db: SQL) => db`SELECT 1`;",
     ].join("\n"),
-    "apps/api/src/modules/documents/domain/note.ts":
+    "apps/api/src/modules/documents/domain/entities/note.entity.ts":
       "export interface Note { id: string }",
-    "apps/api/src/modules/documents/application/find-note.ts": [
-      'import type { Note } from "../domain/note";',
-      "export type FindNote = (id: string) => Promise<Note>;",
+    "apps/api/src/modules/documents/application/ports/repositories/note.repository.ts": [
+      'import type { Note } from "../../../domain/entities/note.entity";',
+      "export interface NoteReader { read(id: string): Promise<Note> }",
     ].join("\n"),
-    "apps/api/src/modules/documents/adapters/records.ts": [
-      'import type { SQL } from "bun";',
-      'import type { FindNote } from "../application/find-note";',
-      `export const records = (db: SQL): FindNote => async id => (await db\`SELECT id FROM notes WHERE id = \${id}\`)[0];`,
+    "apps/api/src/modules/documents/application/use-cases/find-note.use-case.ts": [
+      'import type { Note } from "../../domain/entities/note.entity";',
+      'import type { NoteReader } from "../ports/repositories/note.repository";',
+      "export const findNote = (store: NoteReader, id: string): Promise<Note> => store.read(id);",
     ].join("\n"),
+    "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts":
+      [
+        'import type { SQL } from "bun";',
+        'import type { NoteReader } from "../../../application/ports/repositories/note.repository";',
+        `export const records = (db: SQL): NoteReader => ({ read: async id => (await db\`SELECT id FROM notes WHERE id = \${id}\`)[0] });`,
+      ].join("\n"),
     "apps/api/src/modules/documents/composition.ts":
-      'export { records as createDocuments } from "./adapters/records";',
+      'export { records as createDocuments } from "./infrastructure/repositories/postgres/record.repository";',
     "apps/api/src/modules/documents/public.ts":
       'export { createDocuments } from "./composition";',
     "apps/api/src/modules/integrations/composition.ts":
@@ -221,14 +228,16 @@ test("moving contexts into the API keeps transport, configuration and storage ou
     "apps/api/src/runtime/database.ts": "export const db = 1;",
     "apps/api/src/documents/routes.ts": [
       'import { db } from "../runtime/database";',
-      'import { records } from "../modules/documents/adapters/records";',
+      'import { records } from "../modules/documents/infrastructure/repositories/postgres/record.repository";',
     ].join("\n"),
-    "apps/api/src/modules/documents/domain/note.ts": 'import "../../../config/settings";',
-    "apps/api/src/modules/documents/application/find-note.ts": [
-      'import "../../../documents/routes";',
-      'import "../../../runtime/database";',
+    "apps/api/src/modules/documents/domain/entities/note.entity.ts":
+      'import "../../../../config/settings";',
+    "apps/api/src/modules/documents/application/use-cases/find-note.use-case.ts": [
+      'import "../../../../documents/routes";',
+      'import "../../../../runtime/database";',
     ].join("\n"),
-    "apps/api/src/modules/documents/adapters/records.ts": "export const records = 1;",
+    "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts":
+      "export const records = 1;",
     "packages/example/src/shared.ts": 'import "../../../apps/api/src/config/settings";',
     "apps/reporting/src/handler.ts": 'import { version } from "@caderno/api";',
   });
@@ -241,4 +250,69 @@ test("moving contexts into the API keeps transport, configuration and storage ou
   expect(messages).toContain("access infrastructure through ports");
   expect(messages).toContain("A shared package cannot depend on an application");
   expect(messages).toContain("Share code between applications through a package");
+});
+
+test("repository contracts contain only types and do not depend on a service implementation", async () => {
+  const errors = await inspect({
+    "apps/api/src/modules/identity/application/ports/repositories/account.repository.ts":
+      [
+        'import type { Work } from "../../services/challenge.service";',
+        "export interface AccountRepository { next: Work }",
+        "export const accounts = new Map();",
+      ].join("\n"),
+    "apps/api/src/modules/identity/application/services/challenge.service.ts":
+      "export type Work = () => void;",
+    "apps/api/src/modules/identity/application/ports/repositories/session.repository.ts":
+      "export interface SessionRepository { revoke(token: string): Promise<void> }",
+  });
+
+  expect(errors).toHaveLength(2);
+  expect(errors.join("\n")).toContain("only TypeScript contracts");
+  expect(errors.join("\n")).toContain("cannot depend on workflow implementations");
+});
+
+test("a misplaced module file fails the boundary CLI scan even when nothing imports it", async () => {
+  const errors = await inspect({
+    "apps/api/src/runtime/notes.ts": "const count = db`SELECT count(*) FROM notes`;",
+    "apps/api/src/modules/documents/application/unused.ts":
+      "export const placeholder = 1;",
+    "apps/api/src/modules/identity/infrastructure/crypto/hash.adapter.ts":
+      "export const read = (db) => db`SELECT 1`;",
+  });
+
+  expect(errors).toHaveLength(3);
+  expect(errors.join("\n")).toContain("runtime/notes.ts:1: Move database queries");
+  expect(errors.join("\n")).toContain("application/unused.ts");
+  expect(errors.join("\n")).toContain("Move database queries");
+});
+
+test("calling another context goes through a local port wired in composition", async () => {
+  const errors = await inspect({
+    "apps/api/src/modules/documents/public.ts": "export const read = () => 1;",
+    "apps/api/src/modules/integrations/composition.ts":
+      'import { read } from "../documents/public";',
+    "apps/api/src/modules/integrations/application/use-cases/get-note.use-case.ts":
+      'import { read } from "../../../documents/public";',
+  });
+
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toContain("Inject a local port");
+});
+
+test("the scan finds misplaced files outside src and unit tests without their subject", async () => {
+  const errors = await inspect({
+    "apps/api/helpers/session.repository.ts": "export interface Session {}",
+    "apps/api/src/modules/identity/domain/entities/owner.entity.unit.test.ts":
+      "export {};",
+    "apps/api/src/modules/identity/domain/entities/grant.entity.ts":
+      "export interface Grant {}",
+    "apps/api/src/modules/identity/domain/entities/grant.entity.unit.test.ts":
+      "export {};",
+    "apps/api/db/provision.ts": "export {};",
+    "apps/api/tests/fixture.ts": "export {};",
+  });
+
+  expect(errors).toHaveLength(2);
+  expect(errors.join("\n")).toContain("apps/api/helpers/session.repository.ts");
+  expect(errors.join("\n")).toContain("owner.entity.unit.test.ts");
 });

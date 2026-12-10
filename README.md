@@ -75,7 +75,20 @@ bun run test:e2e
 | `apps/web/src/shared/local-data` | Encrypted browser persistence, vault transfer and synchronization |
 | `tests/integration`, `tests/e2e` | Database, API and browser regression suites |
 
-Each API module keeps business policies in `domain/`, workflows and their required interfaces in `application/`, and PostgreSQL and platform services in `adapters/`. A module’s `composition.ts` wires its dependencies and `public.ts` exposes its entry points. The API starts background jobs in the same process. Run `bun run check:boundaries` to check dependency direction.
+### Finding code in an API module
+
+Start in `apps/api/src/modules/<context>/`. For example, the sign-in use case checks credentials, reads the owner through a repository, and calls the challenge service to issue an MFA challenge within a transaction.
+
+| Responsibility | Example in `identity/` |
+| --- | --- |
+| A caller's operation | [application/use-cases/sign-in.use-case.ts](apps/api/src/modules/identity/application/use-cases/sign-in.use-case.ts) |
+| A step shared by multiple use cases | [application/services/challenge.service.ts](apps/api/src/modules/identity/application/services/challenge.service.ts) |
+| Persistence contract required by the workflow | [application/ports/repositories/account.repository.ts](apps/api/src/modules/identity/application/ports/repositories/account.repository.ts) |
+| PostgreSQL implementation of that contract | [infrastructure/repositories/postgres/account.repository.ts](apps/api/src/modules/identity/infrastructure/repositories/postgres/account.repository.ts) |
+| Business object with an identity | [domain/entities/owner.entity.ts](apps/api/src/modules/identity/domain/entities/owner.entity.ts) |
+| Internal application result | [application/dtos/session.dto.ts](apps/api/src/modules/identity/application/dtos/session.dto.ts) |
+
+Use cases own the repository interfaces they consume. The dependency points from PostgreSQL implementations toward these interfaces. Put business rules in `domain/policies/` or with the entity or value object that owns them. Use `packages/api-contracts` for DTOs sent over HTTP. A module's `composition.ts` injects its implementations and `public.ts` exposes its API. Run `bun run check:boundaries` to verify file roles, locations and dependency direction.
 
 ## Contributing and operating
 

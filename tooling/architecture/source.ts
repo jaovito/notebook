@@ -1,4 +1,10 @@
-import { type Argument, type Expression, parseSync, Visitor } from "oxc-parser";
+import {
+  type Argument,
+  type Expression,
+  parseSync,
+  type Statement,
+  Visitor,
+} from "oxc-parser";
 
 export interface ImportReference {
   specifier: string;
@@ -21,6 +27,32 @@ function callsUnsafeMethod(callee: Expression) {
   return callee.computed
     ? literalName(callee.property) === "unsafe"
     : callee.property.type === "Identifier" && callee.property.name === "unsafe";
+}
+
+function isTypeOnly(statement: Statement): boolean {
+  switch (statement.type) {
+    case "TSInterfaceDeclaration":
+    case "TSTypeAliasDeclaration":
+      return true;
+    case "ImportDeclaration":
+      return (
+        statement.importKind === "type" ||
+        (statement.specifiers.length > 0 &&
+          statement.specifiers.every(
+            (item) => item.type === "ImportSpecifier" && item.importKind === "type",
+          ))
+      );
+    case "ExportNamedDeclaration":
+      return statement.declaration
+        ? isTypeOnly(statement.declaration)
+        : statement.exportKind === "type" ||
+            (statement.specifiers.length > 0 &&
+              statement.specifiers.every((item) => item.exportKind === "type"));
+    case "ExportAllDeclaration":
+      return statement.exportKind === "type";
+    default:
+      return false;
+  }
 }
 
 export function inspectSource(file: string, text: string) {
@@ -82,5 +114,11 @@ export function inspectSource(file: string, text: string) {
     },
   }).visit(parsed.program);
 
-  return { imports, unsafeCalls, sqlStatements };
+  const implementationInPort =
+    /^apps\/api\/src\/modules\/[^/]+\/application\/ports\//.test(file) &&
+    !file.endsWith(".unit.test.ts")
+      ? parsed.program.body.find((statement) => !isTypeOnly(statement))?.start
+      : undefined;
+
+  return { imports, unsafeCalls, sqlStatements, implementationInPort };
 }

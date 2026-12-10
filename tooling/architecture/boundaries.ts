@@ -55,7 +55,10 @@ const databaseClients =
   /^(?:bun$|bun:sql$|pg(?:\/|$)|postgres(?:\/|$)|drizzle-orm(?:\/|$)|@neondatabase\/serverless(?:\/|$))/;
 
 export function permitsDatabaseQueries(file: string) {
-  return file.startsWith(apiRuntime) || apiModule.exec(file)?.[2] === "adapters";
+  return (
+    file === `${apiRuntime}database.ts` ||
+    /^apps\/api\/src\/modules\/[^/]+\/infrastructure\/repositories\/postgres\//.test(file)
+  );
 }
 
 function transportDependency(from: string, to: string, specifier: string) {
@@ -90,17 +93,29 @@ function backendDependency(from: string, to: string, serverImport: boolean) {
   if (layer !== "domain" && layer !== "application") {
     return;
   }
-  if (serverImport || to.startsWith(apiRuntime) || target?.[2] === "adapters") {
+  if (serverImport || to.startsWith(apiRuntime) || target?.[2] === "infrastructure") {
     return "Domain and application code access infrastructure through ports.";
   }
-  if (target?.[1] !== source[1]) {
+  if (!target) {
     return;
+  }
+  if (target[1] !== source[1]) {
+    return "Inject a local port to call another context from the domain or application.";
   }
   if (target?.[2] === "composition.ts" || target?.[2] === "public.ts") {
     return "Inner layers cannot import their own public entry point or composition.";
   }
   if (layer === "domain" && target?.[2] !== "domain") {
     return "Domain code cannot depend on an outer layer.";
+  }
+}
+
+function portDependency(from: string, to: string) {
+  if (
+    /^apps\/api\/src\/modules\/[^/]+\/application\/ports\//.test(from) &&
+    /\/application\/(?:use-cases|services)\//.test(to)
+  ) {
+    return "Application ports may describe domain data and DTOs but cannot depend on workflow implementations.";
   }
 }
 
@@ -129,6 +144,7 @@ export function boundaryViolation(from: string, to: string, specifier: string) {
 
   return (
     webDependency(from, to, specifier) ??
+    portDependency(from, to) ??
     transportDependency(from, to, specifier) ??
     backendDependency(from, to, serverImport || transportFrameworks.test(specifier))
   );

@@ -1,18 +1,34 @@
 import type { SQL } from "bun";
 import type { Documents } from "../documents/public";
 import type { ServerKeyring } from "../identity/public";
-import { ExportWorker } from "./adapters/export-worker";
-import { grantAccess, postgresGrants } from "./adapters/grants";
-import { PostgresExports } from "./adapters/postgres-exports";
-import { postgresMutations } from "./adapters/postgres-mutations";
-import { ExportNotebook } from "./application/export-notebook";
-import { grantedExports } from "./application/granted-exports";
-import { grantCommands, manageGrants } from "./application/manage-grants";
-import { notebookCommands } from "./application/notebook-commands";
-import type { GrantSession } from "./application/notebook-ports";
-import { notebookQueries } from "./application/notebook-queries";
+import type { GrantSession } from "./application/ports/grant-session.port";
+import { NotebookExportService } from "./application/services/notebook-export.service";
+import { scopedMutations } from "./application/services/scoped-mutation.service";
+import { addStudyFeedback } from "./application/use-cases/add-study-feedback.use-case";
+import { appendNoteBlocks } from "./application/use-cases/append-note-blocks.use-case";
+import { createGrant } from "./application/use-cases/create-grant.use-case";
+import { createNote } from "./application/use-cases/create-note.use-case";
+import { editNoteBlocks } from "./application/use-cases/edit-note-blocks.use-case";
+import { getMutationStatus } from "./application/use-cases/get-mutation-status.use-case";
+import { getNote } from "./application/use-cases/get-note.use-case";
+import { getPagePreview } from "./application/use-cases/get-page-preview.use-case";
+import { listGrants } from "./application/use-cases/list-grants.use-case";
+import { listNoteRevisions } from "./application/use-cases/list-note-revisions.use-case";
+import { listNotebooks } from "./application/use-cases/list-notebooks.use-case";
+import { readNoteExport } from "./application/use-cases/read-note-export.use-case";
+import { requestNoteExport } from "./application/use-cases/request-note-export.use-case";
+import { revokeGrant } from "./application/use-cases/revoke-grant.use-case";
+import { searchNotes } from "./application/use-cases/search-notes.use-case";
+import { digestMutation } from "./infrastructure/crypto/mutation-digest.adapter";
+import { ExportWorker } from "./infrastructure/jobs/export.worker";
+import { PostgresExports } from "./infrastructure/repositories/postgres/export.repository";
+import {
+  grantAccess,
+  postgresGrants,
+} from "./infrastructure/repositories/postgres/grant.repository";
+import { postgresMutations } from "./infrastructure/repositories/postgres/mutation.repository";
 
-export class ExportJobs extends ExportNotebook {
+export class ExportJobs extends NotebookExportService {
   private readonly worker: ExportWorker;
 
   constructor(db: SQL, docs: Documents, keys: ServerKeyring) {
@@ -48,23 +64,48 @@ export function createNotebookServices(db: SQL, docs: Documents, keys: ServerKey
     currentGrant: access.current,
     jobs,
     open(session: GrantSession) {
+      const mutationsService = scopedMutations(docs, mutations, session, digestMutation);
+
       return {
         grant: session.grant,
-        exports: grantedExports(jobs, docs, session),
-        commands: notebookCommands(docs, mutations, session),
-        queries: notebookQueries(docs, access.samples, session),
+        exports: {
+          request: requestNoteExport(jobs, docs, session),
+          load: readNoteExport(jobs, docs, session),
+        },
+        commands: {
+          create: createNote(docs, session.grant, mutationsService),
+          append: appendNoteBlocks(mutationsService),
+          feedback: addStudyFeedback(mutationsService),
+          edit: editNoteBlocks(mutationsService),
+          status: getMutationStatus(mutations, session.grant.ownerId, mutationsService),
+        },
+        queries: {
+          listNotebooks: listNotebooks(docs, session, access.samples),
+          get: getNote(docs, session),
+          search: searchNotes(docs, session),
+          history: listNoteRevisions(docs, session),
+          pageImage: getPagePreview(docs, session),
+        },
       };
     },
   };
 }
 
 export function grantStore(db: SQL) {
-  return grantCommands(postgresGrants(db));
+  const repository = postgresGrants(db);
+  return {
+    create: createGrant(repository),
+    revoke: revokeGrant(repository),
+    list: repository.list,
+  };
 }
 
 export function createGrantManagement(db: SQL, docs: Documents) {
-  return manageGrants(grantStore(db), grantAccess(db).samples, docs);
+  const grants = grantStore(db);
+  return { ...grants, list: listGrants(grants, grantAccess(db).samples, docs) };
 }
 
 export type NotebookServices = ReturnType<typeof createNotebookServices>;
 export type NotebookAccess = ReturnType<NotebookServices["open"]>;
+
+export type GrantManagement = ReturnType<typeof createGrantManagement>;

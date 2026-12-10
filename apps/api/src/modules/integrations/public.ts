@@ -1,21 +1,20 @@
-export { grantScopes } from "@caderno/api-contracts/grants";
-export { currentGrant, notebookSamples } from "./adapters/grants";
-export { memoryProbe } from "./adapters/memory";
-export { postgresProbe } from "./adapters/postgres";
-export { collectExports } from "./adapters/postgres-exports";
-export type { GrantManagement } from "./application/manage-grants";
-export type { NotebookAccess, NotebookServices } from "./composition";
+export { type GrantScope, grantScopes } from "@caderno/api-contracts/grants";
+export type { ManagementActor } from "./application/dtos/grant-management.dto";
+export type { ProbeRepository } from "./application/ports/repositories/probe.repository";
+export type { GrantManagement, NotebookAccess, NotebookServices } from "./composition";
 export { createGrantManagement, createNotebookServices, grantStore } from "./composition";
-export type {
-  Grant,
-  GrantScope,
-  ManagementActor,
-  Principal,
-} from "./domain/grant";
+export type { Grant } from "./domain/entities/grant.entity";
+export type { Principal } from "./domain/value-objects/principal.value-object";
 export {
-  type ProbeRepository,
   probeNotebookId,
   probePageId,
   type Shape,
   shapes,
-} from "./domain/probe";
+} from "./domain/value-objects/probe-state.value-object";
+export { memoryProbe } from "./infrastructure/repositories/memory/probe.repository";
+export { collectExports } from "./infrastructure/repositories/postgres/export.repository";
+export {
+  currentGrant,
+  notebookSamples,
+} from "./infrastructure/repositories/postgres/grant.repository";
+export { postgresProbe } from "./infrastructure/repositories/postgres/probe.repository";

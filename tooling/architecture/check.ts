@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { apiLayoutViolation, checkAdditionalApiLayout } from "./api-layout";
 import { boundaryViolation, permitsDatabaseQueries } from "./boundaries";
 import { checkSharedPackages } from "./shared-packages";
 import { inspectSource } from "./source";
@@ -81,7 +82,7 @@ export async function checkArchitecture(directory: string) {
     graph.set(file, dependencies);
     try {
       const source = inspectSource(file, code);
-      errors.push(...sqlViolations(file, code, source));
+      errors.push(...apiSourceViolations(file, code, source));
       for (const { specifier, start } of source.imports) {
         const target = resolveTarget(specifier, absolutePath, root);
         const issue =
@@ -100,10 +101,10 @@ export async function checkArchitecture(directory: string) {
     }
   }
 
-  return [...errors, ...checkCycles(graph)];
+  return [...errors, ...checkAdditionalApiLayout(root, graph), ...checkCycles(graph)];
 }
 
-function sqlViolations(
+function apiSourceViolations(
   file: string,
   code: string,
   source: ReturnType<typeof inspectSource>,
@@ -118,6 +119,16 @@ function sqlViolations(
     (start) =>
       `${location(start)}: Use parameterized SQL tagged templates in request-serving code. Direct .unsafe() calls are forbidden.`,
   );
+
+  const layout = apiLayoutViolation(file);
+  if (layout) {
+    errors.push(`${file}: ${layout}`);
+  }
+  if (source.implementationInPort !== undefined) {
+    errors.push(
+      `${location(source.implementationInPort)}: Declare only TypeScript contracts in application/ports. Move the implementation to its owning layer.`,
+    );
+  }
   if (!permitsDatabaseQueries(file)) {
     for (const start of source.sqlStatements) {
       errors.push(

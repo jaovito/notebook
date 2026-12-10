@@ -5,9 +5,10 @@ import { migrationUrl, requireLocalFixtureDatabase } from "../../apps/api/db/con
 import { migrate } from "../../apps/api/db/migrate";
 import { appRolePassword } from "../../apps/api/src/config/environment";
 import { createDocumentRoutes } from "../../apps/api/src/documents/routes";
-import { PdfAssets } from "../../apps/api/src/modules/documents/adapters/assets";
-import { PreviewJobs } from "../../apps/api/src/modules/documents/adapters/jobs";
-import { Records } from "../../apps/api/src/modules/documents/adapters/records";
+import { createPreviewWorker } from "../../apps/api/src/modules/documents/composition";
+import { PostgresPdfAssetRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/pdf-asset.repository";
+import { PostgresPreviewJobRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/preview-job.repository";
+import { PostgresRevisionRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/revision.repository";
 import {
   createDocuments,
   type Documents,
@@ -121,7 +122,7 @@ async function checkAssets(
   docs: Documents,
   owner: string,
   other: string,
-  jobs: PreviewJobs,
+  jobs: ReturnType<typeof createPreviewWorker>,
 ) {
   const router = createDocumentRoutes(docs, async (req) => req.headers.get("X-Owner"));
   const assetId = crypto.randomUUID();
@@ -275,7 +276,12 @@ async function checkBatch(db: SQL, docs: Documents, owner: string) {
   expect((await docs.changes(owner, "0")).hasMore).toBe(true);
 }
 
-async function checkLeases(db: SQL, docs: Documents, owner: string, jobs: PreviewJobs) {
+async function checkLeases(
+  db: SQL,
+  docs: Documents,
+  owner: string,
+  jobs: PostgresPreviewJobRepository,
+) {
   const doc = createDocument("Lease test", "Notebook");
   await docs.push(owner, {
     expectedRevision: 0,
@@ -287,15 +293,15 @@ async function checkLeases(db: SQL, docs: Documents, owner: string, jobs: Previe
   if (!first) {
     throw new Error("Missing job.");
   }
-  await db`UPDATE infra.preview_jobs SET lease_until=clock_timestamp()-interval '1 second' WHERE job_id=${first.job_id}`;
+  await db`UPDATE infra.preview_jobs SET lease_until=clock_timestamp()-interval '1 second' WHERE job_id=${first.jobId}`;
   const second = await jobs.claim();
   if (!second) {
     throw new Error("Missing reclaimed job.");
   }
-  expect(second.job_id).toBe(first.job_id);
-  expect(second.lease_token).not.toBe(first.lease_token);
+  expect(second.jobId).toBe(first.jobId);
+  expect(second.leaseToken).not.toBe(first.leaseToken);
   expect(await jobs.finish(first, new Uint8Array([1]))).toBe(false);
-  await db`UPDATE infra.preview_jobs SET attempts=8,lease_until=clock_timestamp()-interval '1 second' WHERE job_id=${second.job_id}`;
+  await db`UPDATE infra.preview_jobs SET attempts=8,lease_until=clock_timestamp()-interval '1 second' WHERE job_id=${second.jobId}`;
   expect(await jobs.claim()).toBeNull();
   const page = doc.pages[0];
   if (!page) {
@@ -332,11 +338,11 @@ test("encrypted revisions, scoped sync, PDF previews and fenced durable jobs", a
     });
 
     const docs = createDocuments(client, keys);
-    const jobs = new PreviewJobs(
-      client,
-      keys,
-      new Records(client, keys),
-      new PdfAssets(client, keys),
+    const jobs = new PostgresPreviewJobRepository(client, keys);
+    const worker = createPreviewWorker(
+      jobs,
+      new PostgresRevisionRepository(client, keys),
+      new PostgresPdfAssetRepository(client, keys),
     );
 
     const document = await checkRevisions(docs, owner, other);
@@ -345,7 +351,7 @@ test("encrypted revisions, scoped sync, PDF previews and fenced durable jobs", a
     expect(row?.encrypted).not.toContain(document.title);
     expect((await docs.status(owner)).pending).toBe(4);
     expect((await docs.status(other)).pending).toBe(0);
-    await checkAssets(docs, owner, other, jobs);
+    await checkAssets(docs, owner, other, worker);
     await checkStaging(db, docs, owner);
     await checkLeases(db, docs, owner, jobs);
     expect((await docs.status(owner)).dead).toBe(1);
