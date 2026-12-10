@@ -184,6 +184,59 @@ for (const { name, path, corrected, rough } of [
   });
 }
 
+test("repeated Pencil tremor does not reset a hold or distort the triangle fit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.getByLabel("Smoothing").selectOption({ label: "Medium" });
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  const bounds = await ink.boundingBox();
+  if (!bounds) {
+    throw new Error("Expected a visible ink canvas.");
+  }
+  const outline: Point[] = [
+    [205, 450],
+    [221, 400],
+    [258, 299],
+    [290, 196],
+    [307, 129],
+    [316, 120],
+    [327, 165],
+    [342, 230],
+    [371, 297],
+    [393, 342],
+    [411, 396],
+    [416, 443],
+    [411, 461],
+    [395, 470],
+    [372, 477],
+    [307, 470],
+    [254, 459],
+    [205, 453],
+  ];
+
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
+  await sendPoints(ink, outline, "pointerdown");
+  await page.clock.runFor(20);
+  const corrected: Point = [365, 453];
+  const bowed: Point = [365, 475];
+  await expect.poll(() => hasInk(live, [corrected, bowed])).toEqual([false, true]);
+
+  for (let index = 0; index < 12; index++) {
+    await page.clock.runFor(50);
+    const drift = ((index % 2 === 0 ? 15 : -15) * 768) / bounds.width;
+    await sendPoints(ink, [[205 + drift, 453]], "pointermove");
+  }
+  await page.clock.runFor(200);
+  await expect.poll(() => hasInk(live, [corrected, bowed])).toEqual([true, false]);
+  await sendPoints(ink, [[205, 453]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([true, false]);
+});
+
 test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
   page,
 }) => {

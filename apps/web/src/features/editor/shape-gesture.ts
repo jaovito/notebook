@@ -3,11 +3,12 @@ import type { Position } from "./geometry";
 import { type RecognizedShape, recognizeShape, shapePoints } from "./shapes";
 
 const holdDuration = 750;
-const holdSlop = 11;
+const holdSlop = 18;
 
 export class ShapeGesture {
   private anchor: Position | undefined;
   private heldSince = 0;
+  private outlineLength = 0;
   private timer: number | undefined;
   private shape: RecognizedShape | undefined;
   private tip: Position | undefined;
@@ -35,6 +36,9 @@ export class ShapeGesture {
       return;
     }
     this.anchor = point;
+    // The surface records this sample after updating the gesture. Keep the outline
+    // at the start of the hold so repeated tip movement cannot inflate its perimeter.
+    this.outlineLength = this.freehand.points.length + 1;
     this.heldSince = performance.now();
     this.cancelTimer();
     this.timer = window.setTimeout(() => {
@@ -56,7 +60,16 @@ export class ShapeGesture {
   }
 
   private snap() {
-    this.shape = recognizeShape(this.freehand.points, 22 / this.scale);
+    const points = this.freehand.points;
+    const minimumSpan = 22 / this.scale;
+    const shape =
+      recognizeShape(points.slice(0, this.outlineLength), minimumSpan) ??
+      recognizeShape(points, minimumSpan);
+
+    const tip = points.at(-1);
+    if (shape && tip) {
+      this.shape = { ...shape, tip };
+    }
     this.tip = this.shape?.tip;
     return this.shape !== undefined;
   }
