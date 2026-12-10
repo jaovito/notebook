@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createCanvas, Path2D } from "@napi-rs/canvas";
+import { createCanvas } from "@napi-rs/canvas";
 import {
   createDocument,
   documentSchema,
@@ -7,11 +7,12 @@ import {
   type InkStroke,
 } from "@notebook/document-model";
 import {
+  highlighterOpacity,
+  paintHighlight,
   paintStroke,
   renderedStroke,
   smoothInkPoint,
 } from "@notebook/document-model/render";
-import { LiveHighlighter } from "./live-highlighter";
 import { inkResolution } from "./paint";
 
 const mark: InkStroke = {
@@ -58,7 +59,6 @@ test("stabilization reduces tremor progressively and preserves the original Penc
 test("a slow highlighter is composited once per contact, including reversals and pauses", () => {
   const surface = createCanvas(140, 80).getContext("2d");
   const committed = createCanvas(140, 80).getContext("2d");
-  const preview = new LiveHighlighter(new Path2D() as unknown as globalThis.Path2D);
   const color = "#edb722";
   const stroke: InkStroke = {
     ...mark,
@@ -71,14 +71,14 @@ test("a slow highlighter is composited once per contact, including reversals and
   const points = [10, 10, 12, 15, 17, 20, 19, 16, 15, 17, 22, 25, 28, 28, 30];
   for (const [index, x] of points.entries()) {
     stroke.points.push({ x, y: 25, pressure: 0.5 });
-    preview.draw(surface as unknown as CanvasRenderingContext2D, stroke, index);
+    paintHighlight(surface, stroke, index, 1);
   }
   paintStroke(committed, stroke);
   const alpha = (context: typeof surface, x: number) =>
     context.getImageData(x, 25, 1, 1).data[3];
   for (const x of [10, 15, 17, 19, 20, 28, 30]) {
-    expect(alpha(surface, x)).toBe(107);
-    expect(alpha(surface, x)).toBe(alpha(committed, x));
+    expect(alpha(surface, x)).toBe(255);
+    expect(alpha(committed, x)).toBe(Math.round(255 * highlighterOpacity));
   }
   paintStroke(committed, stroke);
   expect(alpha(committed, 19)).toBeGreaterThan(107);

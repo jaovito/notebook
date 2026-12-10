@@ -1,5 +1,10 @@
 import type { PageSize } from "@notebook/document-model/render";
-import { paintInk, smoothInkPoint } from "@notebook/document-model/render";
+import {
+  highlighterOpacity,
+  paintHighlight,
+  paintInk,
+  smoothInkPoint,
+} from "@notebook/document-model/render";
 import {
   defaultHighlighterColor,
   displayStroke,
@@ -19,7 +24,6 @@ import {
   type View,
   zoomView,
 } from "./geometry";
-import { LiveHighlighter } from "./live-highlighter";
 import { inkResolution, prepareCanvas } from "./paint";
 import { ShapeGesture } from "./shape-gesture";
 
@@ -78,7 +82,6 @@ interface ActiveStroke {
   pointerId: number;
   stroke: InkStroke;
   preview: InkStroke;
-  highlighter?: LiveHighlighter;
   shapeGesture?: ShapeGesture;
   eraserMode: EraserMode;
   tool: Tool;
@@ -302,6 +305,7 @@ export class InkSurface {
   private startStroke(event: PointerEvent) {
     const tool = this.options.tool();
     const highlight = tool === "highlighter";
+    this.options.live.style.opacity = highlight ? String(highlighterOpacity) : "";
     const amount = tool === "eraser" ? 0 : this.options.smoothing();
     const stroke: InkStroke = {
       id: crypto.randomUUID(),
@@ -318,7 +322,6 @@ export class InkSurface {
       painted: 0,
       stroke,
       preview: amount > 0 ? { ...stroke, points: [] } : stroke,
-      ...(highlight && { highlighter: new LiveHighlighter() }),
       ...(tool === "pen" && {
         shapeGesture: new ShapeGesture(stroke, this.view.scale, this.requestDraw),
       }),
@@ -419,8 +422,9 @@ export class InkSurface {
         this.context.lineWidth = 2;
         this.context.stroke();
       }
-    } else if (active.highlighter) {
-      active.highlighter.draw(this.context, active.preview, active.painted);
+    } else if (active.tool === "highlighter") {
+      // The canvas element applies opacity to the entire live mark.
+      paintHighlight(this.context, active.preview, active.painted, 1);
     } else {
       const shape = active.shapeGesture?.stroke();
       if (shape) {

@@ -59,6 +59,25 @@ export function forEachEraseSegment(
   }
 }
 
+function traceCapsule(
+  context: PaintContext,
+  a: ErasePoint,
+  b: ErasePoint,
+  radius: number,
+) {
+  if (a.x === b.x && a.y === b.y) {
+    context.moveTo(a.x + radius, a.y);
+    context.arc(a.x, a.y, radius, 0, 2 * Math.PI);
+  } else {
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
+    context.moveTo(a.x + Math.cos(angle) * radius, a.y + Math.sin(angle) * radius);
+    context.arc(b.x, b.y, radius, angle, angle + Math.PI);
+    context.arc(a.x, a.y, radius, angle + Math.PI, angle + 2 * Math.PI);
+  }
+
+  context.closePath();
+}
+
 function clipErasures(
   context: PaintContext,
   erasures: NonNullable<InkStroke["erasures"]>,
@@ -66,17 +85,7 @@ function clipErasures(
   forEachEraseSegment(erasures, (a, b, radius) => {
     context.beginPath();
     context.rect(-inkClipExtent, -inkClipExtent, 2 * inkClipExtent, 2 * inkClipExtent);
-    if (a === b) {
-      context.moveTo(a.x + radius, a.y);
-      context.arc(a.x, a.y, radius, 0, 2 * Math.PI);
-    } else {
-      const angle = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
-      context.moveTo(a.x + Math.cos(angle) * radius, a.y + Math.sin(angle) * radius);
-      context.arc(b.x, b.y, radius, angle, angle + Math.PI);
-      context.arc(a.x, a.y, radius, angle + Math.PI, angle + 2 * Math.PI);
-    }
-
-    context.closePath();
+    traceCapsule(context, a, b, radius);
     context.clip("evenodd");
   });
 }
@@ -214,33 +223,35 @@ export function paintInk(context: PaintContext, stroke: InkStroke, start = 0): v
   }
 }
 
-function paintHighlight(context: PaintContext, stroke: InkStroke) {
+export function paintHighlight(
+  context: PaintContext,
+  stroke: InkStroke,
+  start = 0,
+  opacity = highlighterOpacity,
+) {
   const first = stroke.points[0];
-  if (!first) {
+  if (!first || start >= stroke.points.length) {
     return;
   }
-  context.save();
-  context.globalAlpha = highlighterOpacity;
-  context.fillStyle = stroke.color;
-  context.strokeStyle = stroke.color;
-  context.lineWidth = stroke.width;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.beginPath();
-  if (
-    stroke.points.length === 1 ||
-    stroke.points.every((p) => p.x === first.x && p.y === first.y)
-  ) {
-    context.arc(first.x, first.y, stroke.width / 2, 0, Math.PI * 2);
-    context.fill();
-  } else {
-    context.moveTo(first.x, first.y);
-    for (const point of stroke.points) {
-      context.lineTo(point.x, point.y);
-    }
-    context.stroke();
-  }
 
+  context.save();
+  context.globalAlpha = opacity;
+  context.fillStyle = stroke.color;
+  context.beginPath();
+  const radius = stroke.width / 2;
+  // Fill the union of the round segments once. A translucent native stroke can
+  // accumulate opacity at joins on some canvas backends.
+  if (start === 0) {
+    traceCapsule(context, first, first, radius);
+  }
+  for (let index = Math.max(1, start); index < stroke.points.length; index++) {
+    const previous = stroke.points[index - 1];
+    const point = stroke.points[index];
+    if (previous && point && (previous.x !== point.x || previous.y !== point.y)) {
+      traceCapsule(context, previous, point, radius);
+    }
+  }
+  context.fill();
   context.restore();
 }
 

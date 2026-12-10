@@ -177,6 +177,72 @@ test("a slow highlighter pass has uniform opacity during writing and after lifti
   await expect.poll(() => isEven(canvas)).toBe(true);
 });
 
+test.describe("Retina highlighter joins", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+    viewport: { width: 820, height: 1180 },
+  });
+
+  test("a long mark stays even at frame boundaries and where it crosses itself", async ({
+    page,
+  }) => {
+    await openPracticePage(page);
+    await page.getByRole("button", { name: "Highlighter", exact: true }).click();
+    await page.getByLabel("Smoothing").selectOption({ label: "Off" });
+    const canvas = page.getByTestId("ink-canvas");
+    const live = page.locator("canvas.nb-live");
+    await pencil(canvas, "pointerdown", 120, 300);
+    const path = [
+      [200, 300],
+      [280, 300],
+      [360, 300],
+      [430, 260],
+      [430, 190],
+      [380, 150],
+      [310, 170],
+      [280, 235],
+      [280, 300],
+      [280, 390],
+      [235, 450],
+      [165, 450],
+      [130, 405],
+      [150, 350],
+      [200, 300],
+      [260, 250],
+      [330, 240],
+      [390, 275],
+      [405, 345],
+      [370, 400],
+    ] as const;
+    for (const [x, y] of path) {
+      await pencil(canvas, "pointermove", x, y);
+      await live.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+    }
+
+    const opacityAtJoins = async (layer: Locator) =>
+      (await sample(layer, [150, 200, 245, 280, 335], 300)).map((pixel) => pixel[3]);
+    await expect(live).toHaveCSS("opacity", "0.42");
+    await expect.poll(() => opacityAtJoins(live)).toEqual([107, 107, 107, 107, 107]);
+    await pencil(canvas, "pointerup", 370, 400);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => opacityAtJoins(canvas)).toEqual([107, 107, 107, 107, 107]);
+
+    await pencil(canvas, "pointerdown", 245, 270);
+    await pencil(canvas, "pointerup", 245, 330);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "2");
+    await expect
+      .poll(async () => {
+        const [middle] = await sample(canvas, [245], 300);
+        return middle?.[3];
+      })
+      .toBeGreaterThan(160);
+  });
+});
+
 test("a grazing eraser preserves the untouched half of a highlight on a second device", async ({
   browser,
   browserName,
