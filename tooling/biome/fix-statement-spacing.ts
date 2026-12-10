@@ -35,7 +35,7 @@ function applyBlankLines(path: string, positions: Position[]) {
     // Biome JSON uses one-based Unicode scalar columns, including tab characters.
     const offset = [...content].slice(0, column - 1).join("").length;
     const prefix = content.slice(0, offset);
-    const indent = /^[ \t]*/u.exec(prefix)?.[0] ?? "";
+    const indent = /^\uFEFF?([ \t]*)/u.exec(prefix)?.[1] ?? "";
     lines[line - 1] = prefix.trim()
       ? prefix.trimEnd() + ending + ending + indent + content.slice(offset)
       : ending + content;

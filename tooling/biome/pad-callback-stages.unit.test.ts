@@ -144,7 +144,7 @@ test("keeps attached comments, Unicode, tabs and CRLF intact when applying spaci
   try {
     const path = join(directory, "comments.ts");
     const source = [
-      '\uFEFFconst name = "🔥"; register(() => { publish(name); });',
+      '\uFEFF  const name = "🔥"; register(() => { publish(name); });',
       "/** Set up the next stage. */",
       "// Keep both comments with the declaration.",
       "\tconst result = name;",
@@ -155,9 +155,9 @@ test("keeps attached comments, Unicode, tabs and CRLF intact when applying spaci
     expect(fixStatementSpacing([path])).toBe(2);
     expect(readFileSync(path, "utf8")).toBe(
       [
-        '\uFEFFconst name = "🔥";',
+        '\uFEFF  const name = "🔥";',
         "",
-        "register(() => { publish(name); });",
+        "  register(() => { publish(name); });",
         "",
         ...source.slice(1),
       ].join("\r\n"),
