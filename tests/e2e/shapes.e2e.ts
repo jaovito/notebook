@@ -23,6 +23,24 @@ const square: Point[] = [
   [180, 140],
 ];
 
+const triangle: Point[] = [
+  [230, 130],
+  [258, 184],
+  [292, 240],
+  [258, 233],
+  [228, 250],
+  [194, 245],
+  [166, 240],
+  [190, 205],
+  [210, 166],
+];
+
+const circle: Point[] = Array.from({ length: 29 }, (_, index) => {
+  const angle = (index * Math.PI) / 16;
+  const radius = index === 8 ? 42 : 60 + (index % 3) - 1;
+  return [230 + Math.cos(angle) * radius, 200 + Math.sin(angle) * radius];
+});
+
 function sendPoints(
   canvas: Locator,
   points: Point[],
@@ -139,6 +157,24 @@ test("an imperfect closure and small Pencil movements still snap the square", as
   await expect(ink).toHaveAttribute("data-stroke-count", "1");
   await expect.poll(() => hasInk(ink, [[180, 155]])).toEqual([true]);
 });
+
+for (const { name, path, corrected, rough } of [
+  { name: "circle", path: circle, corrected: [230, 260], rough: [230, 242] },
+  { name: "triangle", path: triangle, corrected: [228, 240], rough: [228, 250] },
+] satisfies { name: string; path: Point[]; corrected: Point; rough: Point }[]) {
+  test(`holding a rough ${name} closes and corrects the outline`, async ({ page }) => {
+    const ink = page.getByTestId("ink-canvas");
+    const live = page.locator("canvas.nb-live");
+    await page.clock.install();
+    await sendPoints(ink, path, "pointerdown");
+    await expect.poll(() => hasInk(live, [corrected, rough])).toEqual([false, true]);
+    await page.clock.fastForward(800);
+    await expect.poll(() => hasInk(live, [corrected, rough])).toEqual([true, false]);
+    await sendPoints(ink, path.slice(-1), "pointerup");
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => hasInk(ink, [corrected, rough])).toEqual([true, false]);
+  });
+}
 
 test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
   page,
