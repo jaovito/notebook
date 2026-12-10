@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { pageSchema } from "@caderno/document-model";
 import { createCanvas } from "@napi-rs/canvas";
+import { pageSchema } from "@notebook/document-model";
 import type { InkStroke, NotebookPage } from "@shared/notebook";
 import { applyEdit, eraseAt } from "./edits";
 import type { Position } from "./geometry";

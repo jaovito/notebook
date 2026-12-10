@@ -3,7 +3,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import type { SQL } from "bun";
 import { z } from "zod";
-import { loadKeyring } from "../src/identity/config";
+import { loadKeyring } from "../src/config/identity";
 import {
   enrollment,
   hashOptions,

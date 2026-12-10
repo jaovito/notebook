@@ -6,8 +6,8 @@ import {
   type SyncOperation,
   storedAsset,
   syncTimeline,
-} from "@caderno/api-contracts/documents";
-import { maximumPdfBytes } from "@caderno/document-model/render";
+} from "@notebook/api-contracts/documents";
+import { maximumPdfBytes } from "@notebook/document-model/render";
 import type { SyncTransport } from "@shared/local-data";
 import { api, check } from "./http";
 import type { AccountSession } from "./identity";

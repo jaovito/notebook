@@ -3,5 +3,5 @@ export type {
   InkStroke,
   NotebookPage,
   TextBlock,
-} from "@caderno/document-model";
+} from "@notebook/document-model";
 export { defaultHighlighterColor, defaultPenColor, displayStroke } from "./ink";

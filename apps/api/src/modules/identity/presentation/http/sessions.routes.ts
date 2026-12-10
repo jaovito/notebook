@@ -1,9 +1,9 @@
-import { type AccountSession, reauthRequest } from "@caderno/api-contracts/identity";
+import { type AccountSession, reauthRequest } from "@notebook/api-contracts/identity";
 import type { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
-import type { IdentityService } from "../../modules/identity/public";
-import type { BrowserContext, BrowserEnvironment } from "./context";
-import { cookie, cookieOptions, sessionCookie } from "./cookies";
+import type { IdentityService } from "../../application/ports/identity.port";
+import type { BrowserContext, BrowserEnvironment } from "./browser.context";
+import { cookie, cookieOptions, sessionCookie } from "./browser.cookies";
 
 export function registerSessions(
   app: Hono<BrowserEnvironment>,

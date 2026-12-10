@@ -1,14 +1,14 @@
 import { randomBytes } from "node:crypto";
 import type { SQL } from "bun";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
-import { createDocumentRoutes } from "../../apps/api/src/documents/routes";
 import { createHealthApp } from "../../apps/api/src/health";
-import { browserAuth } from "../../apps/api/src/identity/routes";
 import {
+  createDocumentRoutes,
   createDocuments,
   type Documents,
 } from "../../apps/api/src/modules/documents/public";
 import {
+  browserAuth,
   createIdentity,
   ServerKeyring,
 } from "../../apps/api/src/modules/identity/public";

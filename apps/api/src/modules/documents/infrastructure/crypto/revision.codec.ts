@@ -1,4 +1,4 @@
-import { documentSchema } from "@caderno/document-model";
+import { documentSchema } from "@notebook/document-model";
 import type { Envelope, ServerKeyring } from "../../../identity/public";
 import type { Revision } from "../../domain/entities/revision.entity";
 

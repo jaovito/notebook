@@ -1,10 +1,10 @@
-import { requireStaticPdf } from "@caderno/document-model/pdf-policy";
-import type { PageSize } from "@caderno/document-model/render";
+import { requireStaticPdf } from "@notebook/document-model/pdf-policy";
+import type { PageSize } from "@notebook/document-model/render";
 import {
   maximumPdfBytes,
   type PdfLayout,
   pageLayout,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import {
   GlobalWorkerOptions,
   getDocument,

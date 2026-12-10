@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 
 export class DocumentSaveQueue {
   private waiting = new Map<string, { document: NotebookDocument; queuedAt: number }>();

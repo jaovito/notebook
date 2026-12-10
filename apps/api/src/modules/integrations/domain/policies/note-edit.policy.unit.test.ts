@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { NotebookPage } from "@caderno/document-model";
+import type { NotebookPage } from "@notebook/document-model";
 import { replaceText } from "./note-edit.policy";
 
 const original = { id: "line", x: 40, y: 64, text: "original", wrap: true } as const;

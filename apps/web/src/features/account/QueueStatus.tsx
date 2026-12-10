@@ -1,4 +1,4 @@
-import { queueStatus } from "@caderno/api-contracts/documents";
+import { queueStatus } from "@notebook/api-contracts/documents";
 import { api } from "@shared/transport";
 import { useState } from "react";
 

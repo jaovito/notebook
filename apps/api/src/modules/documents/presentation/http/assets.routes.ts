@@ -3,17 +3,16 @@ import {
   type StoredAsset,
   type UploadStatus,
   uploadIntent,
-} from "@caderno/api-contracts/documents";
+} from "@notebook/api-contracts/documents";
+import { maximumPdfBytes as assetLimit } from "@notebook/document-model/render";
 import { bodyLimit } from "hono/body-limit";
-import type { Documents } from "../modules/documents/public";
-import { assetLimit, InvalidPdf } from "../modules/documents/public";
-import type { DocumentRouter } from "./router";
+import type { DocumentOperations } from "../../application/ports/documents.port";
+import { InvalidPdf } from "../../domain/errors/invalid-pdf.error";
+import type { DocumentRouter } from "./document.context";
 
 export function registerAssetRoutes(
   app: DocumentRouter,
-  documents: Pick<Documents, "readAsset"> & {
-    assets: Pick<Documents["assets"], "begin" | "upload" | "finalize" | "put">;
-  },
+  documents: Pick<DocumentOperations, "readAsset" | "assets">,
 ) {
   app.post("/assets/:id/intent", bodyLimit({ maxSize: 1024 }), async (c) => {
     const id = documentIdentifier.safeParse(c.req.param("id")).data;

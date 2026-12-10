@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 import type { Grant } from "../entities/grant.entity";
 import type { Mutation, MutationReceipt } from "../value-objects/mutation.value-object";
 

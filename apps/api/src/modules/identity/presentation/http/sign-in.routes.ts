@@ -3,12 +3,12 @@ import {
   type ChallengeResponse,
   loginRequest,
   verifyRequest,
-} from "@caderno/api-contracts/identity";
+} from "@notebook/api-contracts/identity";
 import type { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
-import type { IdentityService } from "../../modules/identity/public";
-import type { BrowserContext, BrowserEnvironment } from "./context";
-import { cookie, cookieOptions, preauthCookie, sessionCookie } from "./cookies";
+import type { IdentityService } from "../../application/ports/identity.port";
+import type { BrowserContext, BrowserEnvironment } from "./browser.context";
+import { cookie, cookieOptions, preauthCookie, sessionCookie } from "./browser.cookies";
 
 export function registerSignIn(
   app: Hono<BrowserEnvironment>,

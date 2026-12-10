@@ -1,20 +1,24 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { IdentityService, ServerKeyring } from "../modules/identity/public";
-import { type BrowserEnvironment, browserContext } from "./http/context";
-import { allowedOrigin } from "./http/cookies";
-import { registerRecovery } from "./http/recovery";
-import { registerSessions } from "./http/sessions";
-import { registerSignIn } from "./http/sign-in";
+import type { IdentityService } from "../../application/ports/identity.port";
+import {
+  type BrowserEnvironment,
+  type BrowserTokens,
+  browserContext,
+} from "./browser.context";
+import { allowedOrigin } from "./browser.cookies";
+import { registerRecovery } from "./recovery.routes";
+import { registerSessions } from "./sessions.routes";
+import { registerSignIn } from "./sign-in.routes";
 
-export function browserAuth(
+export function createBrowserRoutes(
   identity: IdentityService,
-  keys: ServerKeyring,
+  tokens: BrowserTokens,
   origin: string,
   trustedProxy?: string,
 ) {
   const app = new Hono<BrowserEnvironment>();
-  const browser = browserContext(identity, keys, origin, trustedProxy);
+  const browser = browserContext(identity, tokens, origin, trustedProxy);
 
   app.use("*", async (c, next) => {
     c.header("Cache-Control", "no-store");

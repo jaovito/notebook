@@ -10,15 +10,15 @@ import {
   revisionQuery,
   type SyncTimeline,
   syncOperation,
-} from "@caderno/api-contracts/documents";
+} from "@notebook/api-contracts/documents";
 import { bodyLimit } from "hono/body-limit";
-import type { Documents } from "../modules/documents/public";
-import type { DocumentRouter } from "./router";
+import type { DocumentOperations } from "../../application/ports/documents.port";
+import type { DocumentRouter } from "./document.context";
 
 export function registerSyncRoutes(
   app: DocumentRouter,
   documents: Pick<
-    Documents,
+    DocumentOperations,
     "timeline" | "syncBase" | "syncWrite" | "syncBatch" | "syncChanges"
   >,
 ) {

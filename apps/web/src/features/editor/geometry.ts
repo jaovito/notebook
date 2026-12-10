@@ -1,4 +1,4 @@
-import { type PageSize, regularPage } from "@caderno/document-model/render";
+import { type PageSize, regularPage } from "@notebook/document-model/render";
 
 export interface Position {
   x: number;

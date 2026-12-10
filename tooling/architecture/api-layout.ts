@@ -27,6 +27,20 @@ const capabilityRoles = new Set([
   "settings",
 ]);
 
+const presentationRoles = new Map([
+  [
+    "presentation/http",
+    new Set(["routes", "router", "middleware", "cookies", "context"]),
+  ],
+  ["presentation/mcp", new Set(["server", "tools", "resource", "auth", "result"])],
+]);
+
+const presentationRoleNames = new Set(
+  [...presentationRoles.values()].flatMap((roles) => [...roles]),
+);
+
+const sourceDirectories = new Set(["composition", "config", "modules", "runtime"]);
+
 const jobRoles = new Set(["job", "worker"]);
 const coreRoleNames = new Set([
   ...coreRoles.values(),
@@ -51,6 +65,9 @@ const protectedDirectories = new Set([
   "domain",
   "application",
   "infrastructure",
+  "presentation",
+  "http",
+  "mcp",
   "adapters",
 ]);
 
@@ -58,7 +75,7 @@ function protectedDirectory(name: string) {
   return protectedDirectories.has(name.toLowerCase().replaceAll("_", "-"));
 }
 
-function transportViolation(directories: string[], filename: string) {
+function nonModuleViolation(directories: string[], filename: string) {
   const stem = filename.split(".")[0] ?? "";
   const slug = stem
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
@@ -67,7 +84,11 @@ function transportViolation(directories: string[], filename: string) {
 
   const parts = filename.toLowerCase().split(".").slice(1, -1);
   const rolesInName = parts.some(
-    (part) => coreRoleNames.has(part) || capabilityRoles.has(part) || jobRoles.has(part),
+    (part) =>
+      coreRoleNames.has(part) ||
+      capabilityRoles.has(part) ||
+      jobRoles.has(part) ||
+      presentationRoleNames.has(part),
   );
 
   const coreSuffix = [...coreRoleNames].some(
@@ -131,11 +152,22 @@ function moduleViolation(directories: string[], filename: string) {
     return;
   }
 
+  if (directories[0] === "presentation") {
+    const roles = presentationRoles.get(directory);
+    if (!roles) {
+      return "Place input adapters in presentation/http or presentation/mcp inside their owning module.";
+    }
+    if (!role || !roles.has(role)) {
+      return `Use <kebab-case-name>.<role>.ts in ${directory}. Allowed roles: ${[...roles].join(", ")}.`;
+    }
+    return;
+  }
+
   if (directories[0] === "infrastructure") {
     return infrastructureViolation(directories, role);
   }
 
-  return "Place the file in a recognized application, domain or infrastructure role directory inside its owning API module.";
+  return "Place the file in a recognized application, domain, infrastructure or presentation role directory inside its owning API module.";
 }
 
 export function apiLayoutViolation(file: string): string | undefined {
@@ -149,13 +181,16 @@ export function apiLayoutViolation(file: string): string | undefined {
     if (parts[0] === "tests" || parts[0] === "db") {
       return;
     }
-    return transportViolation(parts, filename);
+    return nonModuleViolation(parts, filename);
   }
 
   const parts = file.slice(apiSource.length).split("/");
   const filename = parts.pop() ?? "";
   if (parts[0] !== "modules") {
-    return transportViolation(parts, filename);
+    if (parts[0] && !sourceDirectories.has(parts[0])) {
+      return "Place context files under apps/api/src/modules/<context>. Only composition, config and runtime directories belong alongside modules.";
+    }
+    return nonModuleViolation(parts, filename);
   }
 
   const [, context, ...directories] = parts;
@@ -206,11 +241,35 @@ function scanOutsideSource(root: string, errors: string[], directory = apiWorksp
   }
 }
 
+function checkUnscannedContextDirectories(root: string, sources: SourceIndex) {
+  const sourceRoot = join(root, apiSource);
+  if (!existsSync(sourceRoot)) {
+    return [];
+  }
+  const errors: string[] = [];
+  const files = new Bun.Glob("**/*");
+  for (const directory of readdirSync(sourceRoot, { withFileTypes: true })) {
+    if (!directory.isDirectory() || sourceDirectories.has(directory.name)) {
+      continue;
+    }
+    // A context containing only fixtures has no JavaScript or TypeScript in the source graph.
+    const cwd = join(sourceRoot, directory.name);
+    const first = files.scanSync({ cwd, onlyFiles: true }).next().value;
+    if (first) {
+      const path = `${apiSource}${directory.name}/${first}`;
+      if (!sources.has(path)) {
+        errors.push(`${path}: ${apiLayoutViolation(path)}`);
+      }
+    }
+  }
+  return errors;
+}
+
 export function checkAdditionalApiLayout(
   root: string,
   sourceFiles: SourceIndex,
 ): string[] {
-  const errors: string[] = [];
+  const errors = checkUnscannedContextDirectories(root, sourceFiles);
   for (const file of sourceFiles.keys()) {
     if (file.startsWith(`${apiSource}modules/`) && file.endsWith(".unit.test.ts")) {
       const subject = file.replace(/\.unit\.test\.ts$/, ".ts");

@@ -1,13 +1,13 @@
 import { type AuthInfo, createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { ProbeRepository } from "../../application/ports/repositories/probe.repository";
 import {
-  type ProbeRepository,
   probeNotebookId,
   probePageId,
   shapes,
-} from "../modules/integrations/public";
-import { type ProbeConfig, probeAuthenticator } from "./probe-auth";
-import { protectedResource } from "./resource";
+} from "../../domain/value-objects/probe-state.value-object";
+import { type ProbeConfig, probeAuthenticator } from "./bearer.auth";
+import { protectedResource } from "./protected.resource";
 
 const revision = z.number().int().min(1).max(2147483646);
 const identifiers = {

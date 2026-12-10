@@ -1,5 +1,5 @@
 {
-  "name": "@caderno/web",
+  "name": "@notebook/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,8 +10,8 @@
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@caderno/document-model": "workspace:*",
-    "@caderno/api-contracts": "workspace:*",
+    "@notebook/document-model": "workspace:*",
+    "@notebook/api-contracts": "workspace:*",
     "dexie": "4.4.7",
     "hash-wasm": "4.13.0",
     "zod": "4.6.7",

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { checkArchitecture } from "./check";
 
 async function inspect(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), "caderno-boundaries-"));
+  const root = mkdtempSync(join(tmpdir(), "notebook-boundaries-"));
 
   try {
     const inputs = {
@@ -15,7 +15,7 @@ async function inspect(files: Record<string, string>) {
         },
       }),
       "apps/api/package.json": JSON.stringify({
-        name: "@caderno/api",
+        name: "@notebook/api",
         exports: { ".": "./src/index.ts" },
       }),
       "apps/api/src/index.ts": "export const version = 1;",
@@ -26,8 +26,8 @@ async function inspect(files: Record<string, string>) {
       writeFileSync(join(root, path), text);
     }
 
-    mkdirSync(join(root, "node_modules/@caderno"), { recursive: true });
-    symlinkSync(join(root, "apps/api"), join(root, "node_modules/@caderno/api"), "dir");
+    mkdirSync(join(root, "node_modules/@notebook"), { recursive: true });
+    symlinkSync(join(root, "apps/api"), join(root, "node_modules/@notebook/api"), "dir");
 
     return await checkArchitecture(root);
   } finally {
@@ -127,7 +127,7 @@ test("API runtime cannot import its database administration tools", async () => 
 test("request-serving modules use parameterized SQL tagged templates", async () => {
   const raw = 'export const sample = () => connection.unsafe("SELECT 1");';
   const errors = await inspect({
-    "apps/api/src/routes.ts": [
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts": [
       "const sample = 7;",
       'void connection.unsafe<{ sample: number }[]>("SELECT 1");',
       'void connection?.["unsafe"]?.("SELECT 1");',
@@ -141,8 +141,8 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
 
   expect(errors.map((error) => error.split(": ").at(0)).sort()).toEqual([
     "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts:1",
-    "apps/api/src/routes.ts:2",
-    "apps/api/src/routes.ts:3",
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts:2",
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts:3",
   ]);
   expect(
     errors.every((error) => error.includes("Use parameterized SQL tagged templates")),
@@ -155,7 +155,7 @@ test("cycles, computed module paths and unexported workspace subpaths fail", asy
     "apps/web/src/shared/b.ts": 'import "./a";',
     "apps/web/src/shared/dynamic.ts":
       "export const load = (name: string) => import(name);",
-    "apps/api/src/entry.ts": 'import "@caderno/api/src/index";',
+    "apps/api/src/entry.ts": 'import "@notebook/api/src/index";',
   });
 
   const messages = errors.join("\n");
@@ -166,7 +166,8 @@ test("cycles, computed module paths and unexported workspace subpaths fail", asy
 
 test("HTTP adapters and use cases delegate persistence and keep transport frameworks outside the core", async () => {
   const errors = await inspect({
-    "apps/api/src/documents/routes.ts": 'import type { SQL } from "bun";',
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts":
+      'import type { SQL } from "bun";',
     "apps/api/src/composition/api.ts": 'import type { SQL } from "bun";',
     "apps/api/src/modules/documents/public.ts": "export const marker = true;",
     "apps/api/src/modules/documents/application/use-cases/sync-notes.use-case.ts": [
@@ -186,7 +187,7 @@ test("HTTP adapters and use cases delegate persistence and keep transport framew
   expect(messages).toContain("Move database queries");
 });
 
-test("API composition wires repositories while transports call the public context API", async () => {
+test("composition injects repositories and exposes HTTP adapters through the public context API", async () => {
   const errors = await inspect({
     "apps/api/src/runtime/database.ts": [
       'import { SQL } from "bun";',
@@ -211,12 +212,16 @@ test("API composition wires repositories while transports call the public contex
       ].join("\n"),
     "apps/api/src/modules/documents/composition.ts":
       'export { records as createDocuments } from "./infrastructure/repositories/postgres/record.repository";',
-    "apps/api/src/modules/documents/public.ts":
+    "apps/api/src/modules/documents/public.ts": [
       'export { createDocuments } from "./composition";',
+      'export { noteRoute } from "./presentation/http/note.routes";',
+    ].join("\n"),
     "apps/api/src/modules/integrations/composition.ts":
       'export { createDocuments } from "../documents/public";',
-    "apps/api/src/documents/routes.ts":
-      'import { createDocuments } from "../modules/documents/public";',
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts":
+      'import type { Note } from "../../domain/entities/note.entity"; export const noteRoute = (read: () => Note) => read();',
+    "apps/api/src/composition/api.ts":
+      'import { createDocuments, noteRoute } from "../modules/documents/public";',
   });
 
   expect(errors).toEqual([]);
@@ -226,26 +231,27 @@ test("moving contexts into the API keeps transport, configuration and storage ou
   const errors = await inspect({
     "apps/api/src/config/settings.ts": "export const db = 1;",
     "apps/api/src/runtime/database.ts": "export const db = 1;",
-    "apps/api/src/documents/routes.ts": [
-      'import { db } from "../runtime/database";',
-      'import { records } from "../modules/documents/infrastructure/repositories/postgres/record.repository";',
+    "apps/api/src/modules/documents/presentation/http/note.routes.ts": [
+      'import { db } from "../../../../runtime/database";',
+      'import { records } from "../../infrastructure/repositories/postgres/record.repository";',
     ].join("\n"),
     "apps/api/src/modules/documents/domain/entities/note.entity.ts":
       'import "../../../../config/settings";',
     "apps/api/src/modules/documents/application/use-cases/find-note.use-case.ts": [
-      'import "../../../../documents/routes";',
+      'import "../../presentation/http/note.routes";',
       'import "../../../../runtime/database";',
     ].join("\n"),
     "apps/api/src/modules/documents/infrastructure/repositories/postgres/record.repository.ts":
       "export const records = 1;",
     "packages/example/src/shared.ts": 'import "../../../apps/api/src/config/settings";',
-    "apps/reporting/src/handler.ts": 'import { version } from "@caderno/api";',
+    "apps/reporting/src/handler.ts": 'import { version } from "@notebook/api";',
   });
 
   const messages = errors.join("\n");
   expect(errors).toHaveLength(7);
   expect(messages).toContain("inject a port into the transport");
-  expect(messages).toContain("through public.ts");
+  expect(messages).toContain("Inject application ports into presentation");
+  expect(messages).toContain("may depend on input adapters");
   expect(messages).toContain("cannot depend on transports");
   expect(messages).toContain("access infrastructure through ports");
   expect(messages).toContain("A shared package cannot depend on an application");
@@ -315,4 +321,48 @@ test("the scan finds misplaced files outside src and unit tests without their su
   expect(errors).toHaveLength(2);
   expect(errors.join("\n")).toContain("apps/api/helpers/session.repository.ts");
   expect(errors.join("\n")).toContain("owner.entity.unit.test.ts");
+});
+
+test("module entry points isolate input adapters from persistence, process settings and other contexts", async () => {
+  const module = "apps/api/src/modules/identity";
+  const errors = await inspect({
+    "apps/api/src/config/origin.ts": "export const origin = 'local';",
+    "apps/api/src/modules/documents/public.ts": "export const api = {};",
+    [`${module}/public.ts`]: "export const api = {};",
+    [`${module}/composition.ts`]: "export const compose = () => ({});",
+    [`${module}/presentation/mcp/lookup.tools.ts`]: [
+      'import "../../composition";',
+      'export type { api } from "../../public";',
+      'import type { api as foreignApi } from "../../../documents/public";',
+      'import "../../../../config/origin";',
+      'import type { Client } from "pg";',
+    ].join("\n"),
+    [`${module}/domain/policies/session.policy.ts`]:
+      'export * from "../../presentation/mcp/lookup.tools";',
+    [`${module}/infrastructure/repositories/postgres/account.repository.ts`]:
+      'import "../../../presentation/mcp/lookup.tools";',
+    "apps/api/src/composition/api.ts":
+      'import "../modules/identity/presentation/mcp/lookup.tools";',
+  });
+  expect(errors).toHaveLength(8);
+  const messages = errors.join("\n");
+  expect(messages).toContain("through public.ts");
+  expect(messages).toContain("Inject application ports into presentation");
+  expect(messages).toContain("inject a port into the transport");
+  expect(messages).toContain(
+    "Only presentation, module composition and public.ts may depend on input adapters",
+  );
+});
+
+test("rejects a parallel context directory even if nothing imports its files", async () => {
+  const errors = await inspect({
+    "apps/api/src/billing/invoices.ts": "export {};",
+    "apps/api/src/integrations/fixtures/shape.png": "image",
+    "apps/api/src/modules/integrations/presentation/mcp/fixtures/shape.png": "image",
+    "apps/api/src/modules/billing/presentation/http/invoice.routes.ts": "export {};",
+  });
+  expect(errors).toHaveLength(2);
+  const messages = errors.join("\n");
+  expect(messages).toContain("apps/api/src/billing/invoices.ts");
+  expect(messages).toContain("apps/api/src/integrations/fixtures/shape.png");
 });

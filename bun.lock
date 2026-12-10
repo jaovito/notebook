@@ -16,12 +16,12 @@
       },
     },
     "apps/api": {
-      "name": "@caderno/api",
+      "name": "@notebook/api",
       "dependencies": {
-        "@caderno/api-contracts": "workspace:*",
-        "@caderno/document-model": "workspace:*",
         "@modelcontextprotocol/server": "2.5.0",
         "@napi-rs/canvas": "1.2.1",
+        "@notebook/api-contracts": "workspace:*",
+        "@notebook/document-model": "workspace:*",
         "hono": "5.0.0",
         "oauth4webapi": "3.8.9",
         "otpauth": "9.6.0",
@@ -35,10 +35,10 @@
       },
     },
     "apps/web": {
-      "name": "@caderno/web",
+      "name": "@notebook/web",
       "dependencies": {
-        "@caderno/api-contracts": "workspace:*",
-        "@caderno/document-model": "workspace:*",
+        "@notebook/api-contracts": "workspace:*",
+        "@notebook/document-model": "workspace:*",
         "@tanstack/react-query": "5.108.7",
         "@tanstack/react-router": "1.171.0",
         "dexie": "4.4.7",
@@ -57,14 +57,14 @@
       },
     },
     "packages/api-contracts": {
-      "name": "@caderno/api-contracts",
+      "name": "@notebook/api-contracts",
       "dependencies": {
-        "@caderno/document-model": "workspace:*",
+        "@notebook/document-model": "workspace:*",
         "zod": "4.6.7",
       },
     },
     "packages/document-model": {
-      "name": "@caderno/document-model",
+      "name": "@notebook/document-model",
       "dependencies": {
         "zod": "4.6.7",
       },
@@ -94,14 +94,6 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.10", "", { "os": "win32", "cpu": "x64" }, "sha512-JxmB7xWbMJxYhuEh/3E3GuVyp0aU1Yzw2RZDF6IstobKAlpXvh3FjBx1F6g66sETvqPuBzE6l2CNGWdptIILPA=="],
 
     "@biomejs/runtime": ["@biomejs/runtime@2.6.10", "", { "peerDependencies": { "@biomejs/biome": "^2.6.10" } }, "sha512-j4qEqf3ykyErcvm3ZoiENVmn4AljFycrUVvxfJDhzOicLVfzSnZcpHvU1BK9xGnZG/hl8/i/J8drfDFGshGRWw=="],
-
-    "@caderno/api": ["@caderno/api@workspace:apps/api"],
-
-    "@caderno/api-contracts": ["@caderno/api-contracts@workspace:packages/api-contracts"],
-
-    "@caderno/document-model": ["@caderno/document-model@workspace:packages/document-model"],
-
-    "@caderno/web": ["@caderno/web@workspace:apps/web"],
 
     "@modelcontextprotocol/client": ["@modelcontextprotocol/client@2.5.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.5.0", "@opentelemetry/api": "~1.9.0", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.8", "jose": "^6.1.3", "pkce-challenge": "^5.0.0", "zod": "^4.2.0" } }, "sha512-timRBD/kfCcYsLoo8IVonaNJmMx5HHBe74gpdCqShZwykkW9XyhUXbvO6M6Fq1KYrs3bOnJ8VKw36hji8lSscQ=="],
 
@@ -134,6 +126,14 @@
     "@napi-rs/canvas-win32-x64-msvc": ["@napi-rs/canvas-win32-x64-msvc@1.2.1", "", { "os": "win32", "cpu": "x64" }, "sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA=="],
 
     "@noble/hashes": ["@noble/hashes@2.4.0", "", {}, "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA=="],
+
+    "@notebook/api": ["@notebook/api@workspace:apps/api"],
+
+    "@notebook/api-contracts": ["@notebook/api-contracts@workspace:packages/api-contracts"],
+
+    "@notebook/document-model": ["@notebook/document-model@workspace:packages/document-model"],
+
+    "@notebook/web": ["@notebook/web@workspace:apps/web"],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 

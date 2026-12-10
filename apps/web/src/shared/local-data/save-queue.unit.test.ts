@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createDocument, type NotebookDocument } from "@caderno/document-model";
+import { createDocument, type NotebookDocument } from "@notebook/document-model";
 import { DocumentSaveQueue } from "./save-queue";
 
 test("a blocked write coalesces intervening edits and keeps other documents in order", async () => {

@@ -1,4 +1,4 @@
-import { highlighterOpacity } from "@caderno/document-model/render";
+import { highlighterOpacity } from "@notebook/document-model/render";
 import type { InkStroke } from "@shared/notebook";
 
 // Composite a mark just once, including when the tip reverses over its own path.

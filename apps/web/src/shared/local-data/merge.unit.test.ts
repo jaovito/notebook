@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createDocument } from "@caderno/document-model";
+import { createDocument } from "@notebook/document-model";
 import { reconcile } from "./merge";
 
 test("independent page objects merge while trash versus offline editing preserves a conflict", () => {

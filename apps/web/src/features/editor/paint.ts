@@ -3,7 +3,7 @@ import {
   paintAnnotations,
   paintPaper,
   regularPage,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
 
 export function inkResolution(size: PageSize, resolution: number) {

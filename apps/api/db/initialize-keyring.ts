@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { link, mkdir, open, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { SQL } from "bun";
-import { readKeyringFile } from "../src/identity/config";
+import { readKeyringFile } from "../src/config/identity";
 import { ServerKeyring } from "../src/modules/identity/public";
 
 import { migrationUrl, withDatabase } from "./connection";

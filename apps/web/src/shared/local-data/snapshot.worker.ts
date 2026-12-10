@@ -1,4 +1,4 @@
-import { documentSchema, type NotebookDocument } from "@caderno/document-model";
+import { documentSchema, type NotebookDocument } from "@notebook/document-model";
 import {
   prepareSnapshot,
   type SnapshotJob,

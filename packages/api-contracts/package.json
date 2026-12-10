@@ -1,5 +1,5 @@
 {
-  "name": "@caderno/api-contracts",
+  "name": "@notebook/api-contracts",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,7 +9,7 @@
     "./identity": "./src/identity.ts"
   },
   "dependencies": {
-    "@caderno/document-model": "workspace:*",
+    "@notebook/document-model": "workspace:*",
     "zod": "4.6.7"
   }
 }

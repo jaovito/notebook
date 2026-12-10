@@ -1,4 +1,4 @@
-import { documentSchema } from "@caderno/document-model";
+import { documentSchema } from "@notebook/document-model";
 import type { RevisionSource } from "../../domain/entities/revision.entity";
 import { movedNotebook, validPdfReferences } from "../../domain/policies/revision.policy";
 import type { Operation, PushResult } from "../dtos/commit-revision.dto";

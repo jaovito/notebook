@@ -1,5 +1,5 @@
-import { documentSchema } from "@caderno/document-model";
-import { maximumPdfBytes } from "@caderno/document-model/render";
+import { documentSchema } from "@notebook/document-model";
+import { maximumPdfBytes } from "@notebook/document-model/render";
 import { z } from "zod";
 
 export const documentIdentifier = z.uuid();

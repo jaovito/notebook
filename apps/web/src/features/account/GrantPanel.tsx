@@ -4,7 +4,7 @@ import {
   grantOverview,
   grantReauthRequired,
   grantRequest,
-} from "@caderno/api-contracts/grants";
+} from "@notebook/api-contracts/grants";
 import { type AccountSession, api, auth } from "@shared/transport";
 import { type FormEvent, useState } from "react";
 

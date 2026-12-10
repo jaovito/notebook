@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createDocument, createPage, type InkStroke } from "@caderno/document-model";
+import { createDocument, createPage, type InkStroke } from "@notebook/document-model";
 import { packSnapshot, unpackSnapshot } from "./snapshot";
 
 function stroke(id: string): InkStroke {

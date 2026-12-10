@@ -1,4 +1,4 @@
-import { forEachEraseSegment, inkClipExtent } from "@caderno/document-model/render";
+import { forEachEraseSegment, inkClipExtent } from "@notebook/document-model/render";
 import type { InkStroke } from "@shared/notebook";
 import {
   appendBezierCurve,

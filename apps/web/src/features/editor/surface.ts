@@ -1,5 +1,5 @@
-import type { PageSize } from "@caderno/document-model/render";
-import { paintInk, smoothInkPoint } from "@caderno/document-model/render";
+import type { PageSize } from "@notebook/document-model/render";
+import { paintInk, smoothInkPoint } from "@notebook/document-model/render";
 import {
   defaultHighlighterColor,
   displayStroke,

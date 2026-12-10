@@ -1,16 +1,16 @@
 import { expect, test } from "bun:test";
+import { createCanvas, Path2D } from "@napi-rs/canvas";
 import {
   createDocument,
   documentSchema,
   type InkPoint,
   type InkStroke,
-} from "@caderno/document-model";
+} from "@notebook/document-model";
 import {
   paintStroke,
   renderedStroke,
   smoothInkPoint,
-} from "@caderno/document-model/render";
-import { createCanvas, Path2D } from "@napi-rs/canvas";
+} from "@notebook/document-model/render";
 import { LiveHighlighter } from "./live-highlighter";
 import { inkResolution } from "./paint";
 

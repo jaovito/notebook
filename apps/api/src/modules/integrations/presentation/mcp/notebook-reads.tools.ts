@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { type NotebookAccess, result } from "./notebook-access";
+import type { NotebookAccess } from "../../application/services/notebook-access.service";
+import { result } from "./tool.result";
 
 const noteId = z.uuid();
 const revision = z.number().int().min(1).max(2_147_483_647);

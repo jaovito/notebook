@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 
 export interface ExportFiles {
   get(ownerId: string, assetId: string): Promise<Uint8Array | null>;

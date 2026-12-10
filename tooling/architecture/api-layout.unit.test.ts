@@ -92,12 +92,38 @@ test("distinguishes concrete repositories from other infrastructure capabilities
   expect(invalid(misplaced)).toEqual(misplaced);
 });
 
-test("prevents module roles from escaping through transport and runtime directories", () => {
+test("requires protocol-specific filenames and co-located tests for input adapters", () => {
+  const valid = [
+    "presentation/http/sign-in.routes.ts",
+    "presentation/http/document.router.ts",
+    "presentation/http/browser.context.unit.test.ts",
+    "presentation/http/browser.cookies.ts",
+    "presentation/mcp/notebook.server.ts",
+    "presentation/mcp/export.tools.ts",
+    "presentation/mcp/token.auth.ts",
+    "presentation/mcp/tool.result.ts",
+    "presentation/mcp/notebook.resource.ts",
+  ];
+
+  const misplaced = [
+    "presentation/sign-in.routes.ts",
+    "presentation/grpc/read.routes.ts",
+    "presentation/http/server.ts",
+    "presentation/http/SignIn.routes.ts",
+    "presentation/mcp/tool.routes.ts",
+    "presentation/http/export.tools.ts",
+    "presentation/http/auth/sign-in.routes.ts",
+    "presentation/http/owner.repository.ts",
+    "infrastructure/http/sign-in.routes.ts",
+  ];
+
+  expect(invalid(valid)).toEqual([]);
+  expect(invalid(misplaced)).toEqual(misplaced);
+});
+
+test("keeps process-wide directories at the API root and puts every context under modules", () => {
   const prefix = "apps/api/src/";
   const valid = [
-    "identity/http/sign-in.ts",
-    "integrations/composition.ts",
-    "integrations/mcp/notebook-writes.ts",
     "composition/private-api.ts",
     "runtime/database.ts",
     "config/api-settings.ts",
@@ -107,6 +133,14 @@ test("prevents module roles from escaping through transport and runtime director
   ];
 
   const misplaced = [
+    "identity/http/sign-in.ts",
+    "documents/routes.ts",
+    "integrations/composition.ts",
+    "integrations/mcp/notebook-writes.ts",
+    "billing/summary.ts",
+    "billing/http/invoice.routes.ts",
+    "config/http/sign-in.ts",
+    "runtime/invoice.routes.ts",
     "modules/account.repository.ts",
     "modules/Account/public.ts",
     "modules/domain/public.ts",

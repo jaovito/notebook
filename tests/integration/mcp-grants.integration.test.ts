@@ -2,15 +2,18 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
 import { createHealthApp } from "../../apps/api/src/health";
-import { browserAuth } from "../../apps/api/src/identity/routes";
-import { grantRoutes, notebookMcp } from "../../apps/api/src/integrations/composition";
 import { createDocuments } from "../../apps/api/src/modules/documents/public";
 import {
+  browserAuth,
   createIdentity,
   digest,
   ServerKeyring,
 } from "../../apps/api/src/modules/identity/public";
-import { grantScopes } from "../../apps/api/src/modules/integrations/public";
+import {
+  grantRoutes,
+  grantScopes,
+  notebookMcp,
+} from "../../apps/api/src/modules/integrations/public";
 import { probeClient } from "../../apps/api/tests/probe-client";
 import { startFixtureIssuer } from "../../apps/api/tests/probe-provider";
 import { temporaryDatabase } from "../../apps/api/tests/temporary-database";

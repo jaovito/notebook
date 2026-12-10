@@ -1,4 +1,4 @@
-import { renderedStroke, strokeWidthAt } from "@caderno/document-model/render";
+import { renderedStroke, strokeWidthAt } from "@notebook/document-model/render";
 import type { InkStroke } from "@shared/notebook";
 import { distanceToSegment, type Position, segmentsNear } from "./geometry";
 

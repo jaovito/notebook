@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pageLayout } from "@caderno/document-model/render";
+import { pageLayout } from "@notebook/document-model/render";
 
 test("sheet corners map to original PDF coordinates across all crop rotations", () => {
   // A 200 x 300 crop with a non-zero origin in PDF user space.

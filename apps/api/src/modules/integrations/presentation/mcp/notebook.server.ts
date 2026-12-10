@@ -6,18 +6,28 @@ import {
   OAuthErrorCode,
   requireBearerAuth,
 } from "@modelcontextprotocol/server";
-import {
-  grantScopes,
-  type NotebookServices,
-  type Principal,
-} from "../../modules/integrations/public";
-import { type ProbeConfig, tokenVerifier } from "../probe-auth";
-import { protectedResource } from "../resource";
-import { registerExports } from "./notebook-exports";
-import { registerReads } from "./notebook-reads";
-import { registerWrites } from "./notebook-writes";
+import { grantScopes } from "@notebook/api-contracts/grants";
+import type { GrantSession } from "../../application/ports/grant-session.port";
+import type { NotebookAccess } from "../../application/services/notebook-access.service";
+import type { Grant } from "../../domain/entities/grant.entity";
+import type { Principal } from "../../domain/value-objects/principal.value-object";
+import { type ProbeConfig, tokenVerifier } from "./bearer.auth";
+import { registerExports } from "./notebook-exports.tools";
+import { registerReads } from "./notebook-reads.tools";
+import { registerWrites } from "./notebook-writes.tools";
+import { protectedResource } from "./protected.resource";
 
-export function createNotebookMcp(config: ProbeConfig, services: NotebookServices) {
+interface NotebookMcpServices {
+  currentGrant(principal: Principal): Promise<Grant | undefined>;
+  audit(grantId: string, scope: string): Promise<unknown>;
+  open(session: GrantSession): NotebookAccess;
+  jobs: {
+    start(): void;
+    close(): Promise<void>;
+  };
+}
+
+export function createNotebookMcp(config: ProbeConfig, services: NotebookMcpServices) {
   services.jobs.start();
   const oauth = tokenVerifier(config);
   const introspect = async (token: string) => {

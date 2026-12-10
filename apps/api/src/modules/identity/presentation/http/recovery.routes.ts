@@ -3,10 +3,10 @@ import {
   type ResetResponse,
   recoveryRequest,
   resetRequest,
-} from "@caderno/api-contracts/identity";
+} from "@notebook/api-contracts/identity";
 import type { Hono } from "hono";
-import type { IdentityService } from "../../modules/identity/public";
-import type { BrowserContext, BrowserEnvironment } from "./context";
+import type { IdentityService } from "../../application/ports/identity.port";
+import type { BrowserContext, BrowserEnvironment } from "./browser.context";
 
 export function registerRecovery(
   app: Hono<BrowserEnvironment>,

@@ -3,8 +3,8 @@ import {
   documentRevision,
   type DocumentHistory as HistoryResponse,
   previewPending,
-} from "@caderno/api-contracts/documents";
-import type { NotebookDocument } from "@caderno/document-model";
+} from "@notebook/api-contracts/documents";
+import type { NotebookDocument } from "@notebook/document-model";
 import { api } from "@shared/transport";
 import { useState } from "react";
 

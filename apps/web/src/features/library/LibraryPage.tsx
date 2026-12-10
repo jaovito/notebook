@@ -3,7 +3,7 @@ import {
   createDocument,
   createPage,
   type NotebookDocument,
-} from "@caderno/document-model";
+} from "@notebook/document-model";
 import { type ReactNode, useRef, useState } from "react";
 import { DocumentHistory } from "./DocumentHistory";
 import { DocumentThumbnail } from "./DocumentThumbnail";

@@ -1,4 +1,4 @@
-import type { NotebookDocument, NotebookPage } from "@caderno/document-model";
+import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
 
 class ConflictingEdit extends Error {}
 function equal(left: unknown, right: unknown) {

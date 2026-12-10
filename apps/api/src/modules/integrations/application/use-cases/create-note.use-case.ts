@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 import type { Grant } from "../../domain/entities/grant.entity";
 import type { GrantedDocuments } from "../ports/repositories/granted-document.repository";
 import type { ScopedMutations } from "../services/scoped-mutation.service";

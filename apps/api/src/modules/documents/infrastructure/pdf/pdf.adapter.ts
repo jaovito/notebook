@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { requireStaticPdf } from "@caderno/document-model/pdf-policy";
-import { pageLayout } from "@caderno/document-model/render";
 import { createCanvas } from "@napi-rs/canvas";
+import { requireStaticPdf } from "@notebook/document-model/pdf-policy";
+import { pageLayout } from "@notebook/document-model/render";
 import {
   getDocument,
   type PDFDocumentProxy,

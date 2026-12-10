@@ -10,18 +10,18 @@ import {
 import { migrate } from "../../../apps/api/db/migrate";
 import { provisionOwner } from "../../../apps/api/db/provision-owner";
 import { appRolePassword } from "../../../apps/api/src/config/environment";
-import { createDocumentRoutes } from "../../../apps/api/src/documents/routes";
 import { createHealthApp } from "../../../apps/api/src/health";
-import { browserAuth } from "../../../apps/api/src/identity/routes";
-import { grantRoutes } from "../../../apps/api/src/integrations/composition";
 import {
+  createDocumentRoutes,
   createDocuments,
   rotateTimeline,
 } from "../../../apps/api/src/modules/documents/public";
 import {
+  browserAuth,
   createIdentity,
   ServerKeyring,
 } from "../../../apps/api/src/modules/identity/public";
+import { grantRoutes } from "../../../apps/api/src/modules/integrations/public";
 
 interface ServerFixture {
   origin: string;

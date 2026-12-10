@@ -1,6 +1,6 @@
-import type { NotebookDocument, NotebookPage } from "@caderno/document-model";
 import { EditorPage } from "@features/editor";
 import { DocumentHistory } from "@features/library";
+import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
 import type { Vault } from "@shared/local-data";
 import { useEffect, useState } from "react";
 import { exportDocumentPdf } from "./document-files";

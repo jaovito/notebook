@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ServerKeyring } from "../modules/identity/public";
-import { clientAddress, requirePrivateSettings, webOrigin } from "./config";
+import { requirePrivateSettings, webOrigin } from "./identity";
 
 test("production startup requires the private keyring and an HTTPS origin", () => {
   const keys = new ServerKeyring({
@@ -19,11 +19,4 @@ test("production startup requires the private keyring and an HTTPS origin", () =
   expect(() =>
     requirePrivateSettings("production", keys, "https://example.test"),
   ).not.toThrow();
-});
-test("client address follows the exact configured immediate proxy", () => {
-  const request = new Request("https://example.test", {
-    headers: { "X-Real-IP": "192.0.2.24" },
-  });
-  expect(clientAddress("192.0.2.10", "192.0.2.10", request)).toBe("192.0.2.24");
-  expect(clientAddress("192.0.2.11", "192.0.2.10", request)).toBe("192.0.2.11");
 });

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
-import { browserAuth } from "../../apps/api/src/identity/routes";
 import {
+  browserAuth,
   createIdentity,
   ServerKeyring,
 } from "../../apps/api/src/modules/identity/public";

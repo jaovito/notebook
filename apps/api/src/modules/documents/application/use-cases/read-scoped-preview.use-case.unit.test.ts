@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createDocument } from "@caderno/document-model";
+import { createDocument } from "@notebook/document-model";
 import { readScopedPreview } from "./read-scoped-preview.use-case";
 
 test("a note moved out of scope during preview lookup hides the result", async () => {

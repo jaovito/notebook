@@ -1,8 +1,8 @@
 import type {
   ChangeFeed,
   DocumentRevision as RemoteVersion,
-} from "@caderno/api-contracts/documents";
-import { documentSchema, type NotebookDocument } from "@caderno/document-model";
+} from "@notebook/api-contracts/documents";
+import { documentSchema, type NotebookDocument } from "@notebook/document-model";
 import { open, seal } from "./crypto";
 import { reconcile } from "./merge";
 import { db, type PendingRow, type RecordRow } from "./tables";

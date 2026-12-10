@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createDocument } from "@caderno/document-model";
+import { createDocument } from "@notebook/document-model";
 import type { RevisionWriteTransaction } from "../ports/repositories/revision-write.repository";
 import { applyRevision } from "./commit-revision.use-case";
 

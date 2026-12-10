@@ -4,7 +4,7 @@ import {
   paintText,
   textLineHeight,
   textLines,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import type { TextBlock } from "@shared/notebook";
 import { useLayoutEffect, useRef } from "react";
 import { prepareCanvas } from "./paint";

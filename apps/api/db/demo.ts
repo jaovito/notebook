@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { rename, rm, stat, writeFile } from "node:fs/promises";
-import { loadKeyring } from "../src/identity/config";
+import { loadKeyring } from "../src/config/identity";
 import { createDocuments, documentSchema } from "../src/modules/documents/public";
 import { migrationUrl, withDatabase } from "./connection";
 import { initializeLocalKeyring } from "./initialize-keyring";

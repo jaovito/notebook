@@ -1,10 +1,10 @@
 {
-  "name": "@caderno/api",
+  "name": "@notebook/api",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@caderno/api-contracts": "workspace:*",
-    "@caderno/document-model": "workspace:*",
+    "@notebook/api-contracts": "workspace:*",
+    "@notebook/document-model": "workspace:*",
     "@modelcontextprotocol/server": "2.5.0",
     "@napi-rs/canvas": "1.2.1",
     "hono": "5.0.0",

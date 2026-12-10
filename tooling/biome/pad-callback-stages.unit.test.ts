@@ -8,7 +8,7 @@ const root = resolve(import.meta.dir, "../..");
 const diagnostic = "Separate a block-callback declaration";
 
 function lint(source: string) {
-  const directory = mkdtempSync(join(tmpdir(), "caderno-padding-"));
+  const directory = mkdtempSync(join(tmpdir(), "notebook-padding-"));
 
   try {
     const path = join(directory, "stages.ts");
@@ -109,7 +109,7 @@ const setup = [
 ];
 
 test("fixes each missing stage boundary from application startup and request handling", () => {
-  const directory = mkdtempSync(join(tmpdir(), "caderno-stage-fix-"));
+  const directory = mkdtempSync(join(tmpdir(), "notebook-stage-fix-"));
 
   try {
     const path = join(directory, "stages.ts");
@@ -139,7 +139,7 @@ test("leaves short related setup, guard clauses and concise callbacks together",
 });
 
 test("keeps attached comments, Unicode, tabs and CRLF intact when applying spacing", () => {
-  const directory = mkdtempSync(join(tmpdir(), "caderno-stage-comments-"));
+  const directory = mkdtempSync(join(tmpdir(), "notebook-stage-comments-"));
 
   try {
     const path = join(directory, "comments.ts");

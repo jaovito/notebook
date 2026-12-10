@@ -15,7 +15,7 @@ function resolveTarget(specifier: string, file: string, root: string) {
   } catch {
     if (
       request.startsWith(".") ||
-      request.startsWith("@caderno/") ||
+      request.startsWith("@notebook/") ||
       /^@(features|app|shared)\//.test(request)
     ) {
       throw new Error(
@@ -155,7 +155,7 @@ function workspaceViolation(source: string, target: string, specifier: string) {
   if (source.startsWith("apps/") && targetWorkspace.startsWith("apps/")) {
     return "Share code between applications through a package.";
   }
-  if (!specifier.startsWith("@caderno/")) {
+  if (!specifier.startsWith("@notebook/")) {
     return "Import across workspaces through the package's exported name.";
   }
 }

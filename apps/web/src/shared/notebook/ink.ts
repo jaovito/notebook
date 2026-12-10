@@ -1,4 +1,4 @@
-import type { InkStroke } from "@caderno/document-model";
+import type { InkStroke } from "@notebook/document-model";
 
 // The built-in pen has a stable document color across display themes and exports.
 export const defaultPenColor = "#20222a";

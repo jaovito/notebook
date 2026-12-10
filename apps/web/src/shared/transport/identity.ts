@@ -10,7 +10,7 @@ import {
   resetResponse,
   sessionResponse,
   type VerifyRequest,
-} from "@caderno/api-contracts/identity";
+} from "@notebook/api-contracts/identity";
 import type { z } from "zod";
 import { api, check } from "./http";
 

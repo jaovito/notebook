@@ -1,7 +1,7 @@
-import { createPage, type NotebookPage } from "@caderno/document-model";
 import { AccountPanel } from "@features/account";
 import { EditorPage } from "@features/editor";
 import { LibraryPage, VaultAccess } from "@features/library";
+import { createPage, type NotebookPage } from "@notebook/document-model";
 import { isServiceReady } from "@shared/service-status";
 import { useQuery } from "@tanstack/react-query";
 import { useMatch, useNavigate } from "@tanstack/react-router";

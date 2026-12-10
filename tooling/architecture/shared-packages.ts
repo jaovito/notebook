@@ -16,10 +16,16 @@ interface SharedPackage {
 export async function checkSharedPackages(root: string): Promise<string[]> {
   const packages = new Map<string, SharedPackage>();
   const apps = new Map<string, string[]>();
+  const errors: string[] = [];
   const manifests = new Bun.Glob("{apps,packages}/*/package.json");
 
   for (const manifestPath of manifests.scanSync({ cwd: root })) {
     const manifest: Manifest = await Bun.file(join(root, manifestPath)).json();
+    const expectedName = `@notebook/${manifestPath.split("/")[1]}`;
+    if (manifest.name !== expectedName) {
+      errors.push(`${manifestPath}: Name this workspace ${expectedName}.`);
+    }
+
     const dependencies = Object.keys({
       ...manifest.dependencies,
       ...manifest.optionalDependencies,
@@ -50,7 +56,6 @@ export async function checkSharedPackages(root: string): Promise<string[]> {
     }
   }
 
-  const errors: string[] = [];
   for (const { manifestPath, consumers } of packages.values()) {
     if (consumers.size < 2) {
       const usedBy = [...consumers].join(", ") || "none";

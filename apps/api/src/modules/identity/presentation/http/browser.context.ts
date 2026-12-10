@@ -1,28 +1,41 @@
-import type { ContextResponse } from "@caderno/api-contracts/identity";
+import { isIP } from "node:net";
+import type { ContextResponse } from "@notebook/api-contracts/identity";
 import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
-import {
-  digest,
-  type IdentityService,
-  opaqueToken,
-  type ServerKeyring,
-  sameSecret,
-} from "../../modules/identity/public";
-import { clientAddress } from "../config";
+import type { IdentityService } from "../../application/ports/identity.port";
 import {
   allowedOrigin,
   cookie,
   cookieOptions,
   preauthCookie,
   sessionCookie,
-} from "./cookies";
+} from "./browser.cookies";
 
 export type BrowserEnvironment = { Bindings: { peerAddress?: string } };
 
+export interface BrowserTokens {
+  issue(): string;
+  digest(token: string): string;
+  csrf(context: string): string;
+  equal(left: string, right: string): boolean;
+}
+
+export function clientAddress(
+  peer: string | undefined,
+  trusted: string | undefined,
+  request: Request,
+) {
+  const real = request.headers.get("X-Real-IP");
+  if (peer && trusted === peer && real && isIP(real)) {
+    return real;
+  }
+  return peer ?? "unknown-peer";
+}
+
 export function browserContext(
   identity: IdentityService,
-  keys: ServerKeyring,
+  tokens: BrowserTokens,
   origin: string,
   trustedProxy?: string,
 ) {
@@ -40,7 +53,7 @@ export function browserContext(
       (!allowedOrigin(request, origin) ||
         (request.method === "POST" &&
           request.headers.get("Content-Type")?.split(";")[0] !== "application/json") ||
-        !sameSecret(actor.csrfToken, request.headers.get("X-CSRF-Token") ?? ""))
+        !tokens.equal(actor.csrfToken, request.headers.get("X-CSRF-Token") ?? ""))
     ) {
       throw new HTTPException(403, { message: "Invalid request context." });
     }
@@ -58,22 +71,19 @@ export function browserContext(
 
   function open(c: Context<BrowserEnvironment>) {
     const current = contextCookie(c.req.raw);
-    const context = current ?? `${Date.now()}.${opaqueToken()}`;
+    const context = current ?? `${Date.now()}.${tokens.issue()}`;
     if (!current) {
       setCookie(c, preauthCookie, context, { ...cookieOptions, maxAge: 600 });
     }
     return c.json({
-      csrfToken: keys.mac("csrf", ["preauth", context], keys.indexKeyId),
+      csrfToken: tokens.csrf(context),
     } satisfies ContextResponse);
   }
 
   function preauth(request: Request) {
     const context = contextCookie(request);
     return context &&
-      sameSecret(
-        keys.mac("csrf", ["preauth", context], keys.indexKeyId),
-        request.headers.get("X-CSRF-Token") ?? "",
-      )
+      tokens.equal(tokens.csrf(context), request.headers.get("X-CSRF-Token") ?? "")
       ? context
       : undefined;
   }
@@ -81,7 +91,7 @@ export function browserContext(
   async function management(request: Request, write: boolean) {
     const ownerId = await authorize(request, write);
     const token = cookie(request, sessionCookie);
-    return ownerId && token ? { ownerId, sessionDigest: digest(token) } : null;
+    return ownerId && token ? { ownerId, sessionDigest: tokens.digest(token) } : null;
   }
   const address = (c: Context<BrowserEnvironment>) =>
     clientAddress(c.env?.peerAddress, trustedProxy, c.req.raw);

@@ -1,4 +1,4 @@
-import { documentSchema, type NotebookDocument } from "@caderno/document-model";
+import { documentSchema, type NotebookDocument } from "@notebook/document-model";
 import { open, seal } from "./crypto";
 import { SnapshotWriter } from "./snapshot-writer";
 import { VaultSync } from "./sync";

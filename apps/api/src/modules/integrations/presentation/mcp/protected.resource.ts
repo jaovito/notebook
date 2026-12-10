@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import type { ProbeConfig } from "./probe-auth";
+import type { ProbeConfig } from "./bearer.auth";
 
 export function protectedResource(
   config: ProbeConfig,

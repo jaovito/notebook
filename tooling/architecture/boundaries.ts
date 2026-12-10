@@ -61,53 +61,103 @@ export function permitsDatabaseQueries(file: string) {
   );
 }
 
-function transportDependency(from: string, to: string, specifier: string) {
-  if (
+interface ModuleLocation {
+  context: string;
+  layer: string;
+}
+
+function locateModule(file: string): ModuleLocation | undefined {
+  const match = apiModule.exec(file);
+  if (match?.[1] && match[2]) {
+    return { context: match[1], layer: match[2] };
+  }
+}
+
+function databaseDependency(from: string, to: string, specifier: string) {
+  if (!databaseClients.test(specifier) && to !== `${apiRuntime}database.ts`) {
+    return;
+  }
+  const module = locateModule(from);
+  const processAdapter =
+    !module &&
     from.startsWith(apiSource) &&
-    !apiModule.test(from) &&
     !from.startsWith(apiRuntime) &&
     !from.startsWith(`${apiSource}composition/`) &&
-    !from.endsWith("/composition.ts") &&
-    from !== `${apiSource}main.ts` &&
-    (databaseClients.test(specifier) || to === `${apiRuntime}database.ts`)
-  ) {
+    from !== `${apiSource}main.ts`;
+
+  if (module?.layer === "presentation" || processAdapter) {
     return "Wire database clients in API composition and inject a port into the transport.";
   }
 }
 
-function backendDependency(from: string, to: string, serverImport: boolean) {
-  const source = apiModule.exec(from);
-  const target = apiModule.exec(to);
-
-  if (target && target[1] !== source?.[1] && target[2] !== "public.ts") {
-    return "Access other backend contexts through public.ts.";
-  }
-  if (!source) {
+function presentationDependency(source: ModuleLocation, target?: ModuleLocation) {
+  if (!target) {
     return;
   }
-  if (to.startsWith("apps/api/") && !target && !to.startsWith(apiRuntime)) {
-    return "API modules cannot depend on transports, process composition or configuration.";
+  if (source.layer === "presentation") {
+    if (
+      source.context !== target.context ||
+      target.layer === "public.ts" ||
+      target.layer === "composition.ts" ||
+      target.layer === "infrastructure"
+    ) {
+      return "Inject application ports into presentation. Keep module composition, infrastructure and other contexts outside input adapters.";
+    }
+  } else if (
+    target.layer === "presentation" &&
+    source.layer !== "public.ts" &&
+    source.layer !== "composition.ts"
+  ) {
+    return "Only presentation, module composition and public.ts may depend on input adapters.";
   }
+}
 
-  const layer = source[2];
-  if (layer !== "domain" && layer !== "application") {
+function coreDependency(
+  source: ModuleLocation,
+  target: ModuleLocation | undefined,
+  to: string,
+  serverImport: boolean,
+) {
+  if (source.layer !== "domain" && source.layer !== "application") {
     return;
   }
-  if (serverImport || to.startsWith(apiRuntime) || target?.[2] === "infrastructure") {
+  if (serverImport || to.startsWith(apiRuntime) || target?.layer === "infrastructure") {
     return "Domain and application code access infrastructure through ports.";
   }
   if (!target) {
     return;
   }
-  if (target[1] !== source[1]) {
+  if (target.context !== source.context) {
     return "Inject a local port to call another context from the domain or application.";
   }
-  if (target?.[2] === "composition.ts" || target?.[2] === "public.ts") {
+  if (target.layer === "composition.ts" || target.layer === "public.ts") {
     return "Inner layers cannot import their own public entry point or composition.";
   }
-  if (layer === "domain" && target?.[2] !== "domain") {
+  if (source.layer === "domain" && target.layer !== "domain") {
     return "Domain code cannot depend on an outer layer.";
   }
+}
+
+function backendDependency(from: string, to: string, serverImport: boolean) {
+  const source = locateModule(from);
+  const target = locateModule(to);
+  if (target && target.context !== source?.context && target.layer !== "public.ts") {
+    return "Access other backend contexts through public.ts.";
+  }
+  if (!source) {
+    return;
+  }
+  if (
+    to.startsWith("apps/api/") &&
+    !target &&
+    (source.layer === "presentation" || !to.startsWith(apiRuntime))
+  ) {
+    return "API modules cannot depend on transports, process composition or configuration.";
+  }
+  return (
+    presentationDependency(source, target) ??
+    coreDependency(source, target, to, serverImport)
+  );
 }
 
 function portDependency(from: string, to: string) {
@@ -145,7 +195,7 @@ export function boundaryViolation(from: string, to: string, specifier: string) {
   return (
     webDependency(from, to, specifier) ??
     portDependency(from, to) ??
-    transportDependency(from, to, specifier) ??
+    databaseDependency(from, to, specifier) ??
     backendDependency(from, to, serverImport || transportFrameworks.test(specifier))
   );
 }

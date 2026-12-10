@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 
 export function movedNotebook(previous: NotebookDocument, proposed: NotebookDocument) {
   return (previous.notebookId ?? previous.id) !== (proposed.notebookId ?? proposed.id);

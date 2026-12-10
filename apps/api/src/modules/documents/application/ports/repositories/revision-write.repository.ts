@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 import type { Revision, RevisionSource } from "../../../domain/entities/revision.entity";
 import type { Operation, PushResult } from "../../dtos/commit-revision.dto";
 

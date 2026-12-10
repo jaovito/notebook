@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@caderno/document-model";
+import type { NotebookDocument } from "@notebook/document-model";
 import type { Revision } from "../../domain/entities/revision.entity";
 
 export interface Operation {

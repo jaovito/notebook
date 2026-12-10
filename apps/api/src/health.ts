@@ -1,4 +1,4 @@
-import { liveness, readiness } from "@caderno/api-contracts/health";
+import { liveness, readiness } from "@notebook/api-contracts/health";
 import { Hono } from "hono";
 
 export function createHealthApp(checkDatabase: () => Promise<void>) {

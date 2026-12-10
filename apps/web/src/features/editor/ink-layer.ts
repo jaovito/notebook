@@ -2,7 +2,7 @@ import {
   type PageSize,
   type PaintContext,
   paintStroke,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import { displayStroke, type InkStroke } from "@shared/notebook";
 import type { Position } from "./geometry";
 import { eraserRadius } from "./partial-eraser";

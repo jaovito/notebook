@@ -5,13 +5,13 @@ import {
   type PreviewPending,
   type QueueStatus,
   revisionQuery,
-} from "@caderno/api-contracts/documents";
-import type { Documents } from "../modules/documents/public";
-import type { DocumentRouter } from "./router";
+} from "@notebook/api-contracts/documents";
+import type { DocumentOperations } from "../../application/ports/documents.port";
+import type { DocumentRouter } from "./document.context";
 
 export function registerRevisionRoutes(
   app: DocumentRouter,
-  documents: Pick<Documents, "read" | "history" | "pagePreview" | "status">,
+  documents: Pick<DocumentOperations, "read" | "history" | "pagePreview" | "status">,
 ) {
   app.get("/operations/status", async (c) =>
     c.json((await documents.status(c.get("owner"))) satisfies QueueStatus),

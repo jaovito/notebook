@@ -67,9 +67,9 @@ bun run test:e2e
 | Path | Responsibility |
 | --- | --- |
 | `apps/web` | React/Vite app, writing surface, service worker and installable assets |
-| `apps/api/src` | HTTP and MCP input adapters, request schemas, and process composition |
+| `apps/api/src` | Process entry point, configuration, database connection, health and telemetry |
 | `apps/api/db` | SQL migrations, bootstrap, seeding, and operator commands |
-| `apps/api/src/modules` | Identity, documents, and integrations domain models, use cases, ports, and adapters |
+| `apps/api/src/modules` | Identity, documents, and integrations, including their HTTP and MCP entry points |
 | `packages/document-model` | Notebook format and rendering shared by the editor and server |
 | `packages/api-contracts` | Browser API request and response schemas, with types inferred from Zod |
 | `apps/web/src/shared/local-data` | Encrypted browser persistence, vault transfer and synchronization |
@@ -77,10 +77,11 @@ bun run test:e2e
 
 ### Finding code in an API module
 
-Start in `apps/api/src/modules/<context>/`. For example, the sign-in use case checks credentials, reads the owner through a repository, and calls the challenge service to issue an MFA challenge within a transaction.
+Start in `apps/api/src/modules/<context>/`. HTTP requests enter through `presentation/http/` and MCP tools through `presentation/mcp/`. For example, the sign-in route validates the HTTP request, then calls the use case that checks the credentials and issues an MFA challenge.
 
 | Responsibility | Example in `identity/` |
 | --- | --- |
+| An HTTP endpoint | [presentation/http/sign-in.routes.ts](apps/api/src/modules/identity/presentation/http/sign-in.routes.ts) |
 | A caller's operation | [application/use-cases/sign-in.use-case.ts](apps/api/src/modules/identity/application/use-cases/sign-in.use-case.ts) |
 | A step shared by multiple use cases | [application/services/challenge.service.ts](apps/api/src/modules/identity/application/services/challenge.service.ts) |
 | Persistence contract required by the workflow | [application/ports/repositories/account.repository.ts](apps/api/src/modules/identity/application/ports/repositories/account.repository.ts) |

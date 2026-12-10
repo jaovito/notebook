@@ -4,10 +4,19 @@ import {
   grantId,
   grantRequest,
   grantScopes,
-} from "@caderno/api-contracts/grants";
+} from "@notebook/api-contracts/grants";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { GrantManagement, ManagementActor } from "../../modules/integrations/public";
+import type { ManagementActor } from "../../application/dtos/grant-management.dto";
+import type { createGrant } from "../../application/use-cases/create-grant.use-case";
+import type { listGrants } from "../../application/use-cases/list-grants.use-case";
+import type { revokeGrant } from "../../application/use-cases/revoke-grant.use-case";
+
+interface GrantManagement {
+  create: ReturnType<typeof createGrant>;
+  list: ReturnType<typeof listGrants>;
+  revoke: ReturnType<typeof revokeGrant>;
+}
 
 export function createGrantRoutes(
   management: GrantManagement,

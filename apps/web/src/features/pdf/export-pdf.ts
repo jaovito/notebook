@@ -7,7 +7,7 @@ import {
   regularPage,
   renderedStroke,
   strokeWidthAt,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage } from "@shared/notebook";
 import {
   concatTransformationMatrix,

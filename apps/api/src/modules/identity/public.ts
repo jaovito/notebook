@@ -1,6 +1,6 @@
 export type { Authenticated } from "./application/dtos/session.dto";
 export type { IdentityService } from "./application/ports/identity.port";
-export { createIdentity } from "./composition";
+export { browserAuth, createIdentity } from "./composition";
 export { permittedPassword } from "./domain/policies/password.policy";
 export { hashOptions } from "./domain/policies/password-hash.policy";
 export { normalizeLogin } from "./domain/value-objects/login-name.value-object";

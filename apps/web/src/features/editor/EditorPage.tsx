@@ -1,4 +1,4 @@
-import { type PageSize, regularPage } from "@caderno/document-model/render";
+import { type PageSize, regularPage } from "@notebook/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
 import {
   type ReactNode,

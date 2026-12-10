@@ -1,4 +1,4 @@
-import type { GrantScope } from "@caderno/api-contracts/grants";
+import type { GrantScope } from "@notebook/api-contracts/grants";
 
 export interface ManagementActor {
   ownerId: string;

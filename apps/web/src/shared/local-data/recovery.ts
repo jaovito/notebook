@@ -1,4 +1,4 @@
-import { documentSchema, type NotebookDocument } from "@caderno/document-model";
+import { documentSchema, type NotebookDocument } from "@notebook/document-model";
 import { type Envelope, open, seal } from "./crypto";
 import { type ArchivedRow, readArchive } from "./recovery-format";
 import { prepareSnapshot } from "./snapshot";

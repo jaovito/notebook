@@ -1,24 +1,13 @@
 import type { SQL } from "bun";
 import type { Documents } from "../documents/public";
 import type { ServerKeyring } from "../identity/public";
+import type { ManagementActor } from "./application/dtos/grant-management.dto";
 import type { GrantSession } from "./application/ports/grant-session.port";
+import { openNotebookAccess } from "./application/services/notebook-access.service";
 import { NotebookExportService } from "./application/services/notebook-export.service";
-import { scopedMutations } from "./application/services/scoped-mutation.service";
-import { addStudyFeedback } from "./application/use-cases/add-study-feedback.use-case";
-import { appendNoteBlocks } from "./application/use-cases/append-note-blocks.use-case";
 import { createGrant } from "./application/use-cases/create-grant.use-case";
-import { createNote } from "./application/use-cases/create-note.use-case";
-import { editNoteBlocks } from "./application/use-cases/edit-note-blocks.use-case";
-import { getMutationStatus } from "./application/use-cases/get-mutation-status.use-case";
-import { getNote } from "./application/use-cases/get-note.use-case";
-import { getPagePreview } from "./application/use-cases/get-page-preview.use-case";
 import { listGrants } from "./application/use-cases/list-grants.use-case";
-import { listNoteRevisions } from "./application/use-cases/list-note-revisions.use-case";
-import { listNotebooks } from "./application/use-cases/list-notebooks.use-case";
-import { readNoteExport } from "./application/use-cases/read-note-export.use-case";
-import { requestNoteExport } from "./application/use-cases/request-note-export.use-case";
 import { revokeGrant } from "./application/use-cases/revoke-grant.use-case";
-import { searchNotes } from "./application/use-cases/search-notes.use-case";
 import { digestMutation } from "./infrastructure/crypto/mutation-digest.adapter";
 import { ExportWorker } from "./infrastructure/jobs/export.worker";
 import { PostgresExports } from "./infrastructure/repositories/postgres/export.repository";
@@ -27,6 +16,9 @@ import {
   postgresGrants,
 } from "./infrastructure/repositories/postgres/grant.repository";
 import { postgresMutations } from "./infrastructure/repositories/postgres/mutation.repository";
+import { createGrantRoutes } from "./presentation/http/grants.routes";
+import type { ProbeConfig } from "./presentation/mcp/bearer.auth";
+import { createNotebookMcp } from "./presentation/mcp/notebook.server";
 
 export class ExportJobs extends NotebookExportService {
   private readonly worker: ExportWorker;
@@ -63,31 +55,11 @@ export function createNotebookServices(db: SQL, docs: Documents, keys: ServerKey
     audit: access.audit,
     currentGrant: access.current,
     jobs,
-    open(session: GrantSession) {
-      const mutationsService = scopedMutations(docs, mutations, session, digestMutation);
-
-      return {
-        grant: session.grant,
-        exports: {
-          request: requestNoteExport(jobs, docs, session),
-          load: readNoteExport(jobs, docs, session),
-        },
-        commands: {
-          create: createNote(docs, session.grant, mutationsService),
-          append: appendNoteBlocks(mutationsService),
-          feedback: addStudyFeedback(mutationsService),
-          edit: editNoteBlocks(mutationsService),
-          status: getMutationStatus(mutations, session.grant.ownerId, mutationsService),
-        },
-        queries: {
-          listNotebooks: listNotebooks(docs, session, access.samples),
-          get: getNote(docs, session),
-          search: searchNotes(docs, session),
-          history: listNoteRevisions(docs, session),
-          pageImage: getPagePreview(docs, session),
-        },
-      };
-    },
+    open: (session: GrantSession) =>
+      openNotebookAccess(
+        { docs, mutations, digest: digestMutation, jobs, samples: access.samples },
+        session,
+      ),
   };
 }
 
@@ -106,6 +78,23 @@ export function createGrantManagement(db: SQL, docs: Documents) {
 }
 
 export type NotebookServices = ReturnType<typeof createNotebookServices>;
-export type NotebookAccess = ReturnType<NotebookServices["open"]>;
 
 export type GrantManagement = ReturnType<typeof createGrantManagement>;
+
+export function grantRoutes(
+  db: SQL,
+  docs: Documents,
+  authorize: (request: Request, write: boolean) => Promise<ManagementActor | null>,
+  provider?: { issuer: string; clientId: string },
+) {
+  return createGrantRoutes(createGrantManagement(db, docs), authorize, provider);
+}
+
+export function notebookMcp(
+  config: ProbeConfig,
+  db: SQL,
+  docs: Documents,
+  keys: ServerKeyring,
+) {
+  return createNotebookMcp(config, createNotebookServices(db, docs, keys));
+}

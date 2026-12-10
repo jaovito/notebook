@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { open } from "node:fs/promises";
 import type { SQL } from "bun";
-import { readKeyringFile } from "../src/identity/config";
+import { readKeyringFile } from "../src/config/identity";
 import { previewContext } from "../src/modules/documents/public";
 import {
   type Envelope,

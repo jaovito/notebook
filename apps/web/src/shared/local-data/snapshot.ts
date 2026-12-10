@@ -1,4 +1,4 @@
-import type { InkStroke, NotebookDocument, NotebookPage } from "@caderno/document-model";
+import type { InkStroke, NotebookDocument, NotebookPage } from "@notebook/document-model";
 import { seal } from "./crypto";
 import type { PendingRow, RecordRow } from "./tables";
 

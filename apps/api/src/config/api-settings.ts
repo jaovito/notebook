@@ -1,8 +1,5 @@
 import { isIP } from "node:net";
 import { z } from "zod";
-import { loadKeyring, requirePrivateSettings, webOrigin } from "../identity/config";
-import { notebookProvider } from "../integrations/notebook-config";
-import { probeConfig } from "../integrations/probe-auth";
 import {
   databaseUrl,
   type Environment,
@@ -11,6 +8,8 @@ import {
   runtimeMode,
   setting,
 } from "./environment";
+import { loadKeyring, requirePrivateSettings, webOrigin } from "./identity";
+import { notebookProvider, probeConfig } from "./mcp";
 
 export async function apiSettings(env: Environment) {
   const mode = runtimeMode(env);

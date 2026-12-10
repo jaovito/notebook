@@ -1,5 +1,5 @@
-import type { InkStroke, NotebookPage } from "@caderno/document-model";
-import { highlighterOpacity, renderedStroke } from "@caderno/document-model/render";
+import type { InkStroke, NotebookPage } from "@notebook/document-model";
+import { highlighterOpacity, renderedStroke } from "@notebook/document-model/render";
 import { displayStroke } from "@shared/notebook";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 

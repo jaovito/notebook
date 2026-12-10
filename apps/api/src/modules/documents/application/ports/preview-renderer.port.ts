@@ -1,4 +1,4 @@
-import type { NotebookPage } from "@caderno/document-model";
+import type { NotebookPage } from "@notebook/document-model";
 
 export interface PreviewRenderer {
   version: number;

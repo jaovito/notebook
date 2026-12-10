@@ -4,12 +4,12 @@ import { SQL } from "bun";
 import { migrationUrl, requireLocalFixtureDatabase } from "../../apps/api/db/connection";
 import { migrate } from "../../apps/api/db/migrate";
 import { appRolePassword } from "../../apps/api/src/config/environment";
-import { createDocumentRoutes } from "../../apps/api/src/documents/routes";
 import { createPreviewWorker } from "../../apps/api/src/modules/documents/composition";
 import { PostgresPdfAssetRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/pdf-asset.repository";
 import { PostgresPreviewJobRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/preview-job.repository";
 import { PostgresRevisionRepository } from "../../apps/api/src/modules/documents/infrastructure/repositories/postgres/revision.repository";
 import {
+  createDocumentRoutes,
   createDocuments,
   type Documents,
 } from "../../apps/api/src/modules/documents/public";

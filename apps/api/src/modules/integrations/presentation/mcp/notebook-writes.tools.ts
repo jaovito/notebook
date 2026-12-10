@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { type NotebookAccess, result } from "./notebook-access";
+import type { NotebookAccess } from "../../application/services/notebook-access.service";
+import { result } from "./tool.result";
 
 const name = z.string().trim().min(1).max(180);
 const text = z.string().min(1).max(32000);

@@ -1,5 +1,5 @@
-import type { GrantScope } from "@caderno/api-contracts/grants";
-import type { NotebookDocument } from "@caderno/document-model";
+import type { GrantScope } from "@notebook/api-contracts/grants";
+import type { NotebookDocument } from "@notebook/document-model";
 import { canWriteNote, matchesReceipt } from "../../domain/policies/mutation.policy";
 import type { MutationReceipt } from "../../domain/value-objects/mutation.value-object";
 import type { NoteReference } from "../dtos/note-mutation.dto";

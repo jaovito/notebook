@@ -2,8 +2,7 @@ import type { SQL } from "bun";
 import { HTTPException } from "hono/http-exception";
 import type { ApiSettings } from "../config/api-settings";
 import { createHealthApp } from "../health";
-import { createProbe } from "../integrations/probe";
-import { postgresProbe } from "../modules/integrations/public";
+import { createProbe, postgresProbe } from "../modules/integrations/public";
 import { checkDatabase } from "../runtime/database";
 import { mountPrivateApi } from "./private-api";
 

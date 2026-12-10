@@ -3,7 +3,7 @@ import {
   createPage,
   documentSchema,
   type NotebookDocument,
-} from "@caderno/document-model";
+} from "@notebook/document-model";
 import type { Vault } from "@shared/local-data";
 
 function saveFile(name: string, blob: Blob) {

@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import { type KeyringConfig, ServerKeyring } from "../modules/identity/public";
 
 export async function readKeyringFile(path: string): Promise<KeyringConfig> {
@@ -35,18 +34,6 @@ export function webOrigin(env: Record<string, string | undefined>): string | und
     );
   }
   return url.origin;
-}
-
-export function clientAddress(
-  peer: string | undefined,
-  trusted: string | undefined,
-  request: Request,
-) {
-  const real = request.headers.get("X-Real-IP");
-  if (peer && trusted === peer && real && isIP(real)) {
-    return real;
-  }
-  return peer ?? "unknown-peer";
 }
 
 export function requirePrivateSettings(

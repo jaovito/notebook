@@ -1,5 +1,5 @@
 {
-  "name": "@caderno/document-model",
+  "name": "@notebook/document-model",
   "private": true,
   "type": "module",
   "exports": {

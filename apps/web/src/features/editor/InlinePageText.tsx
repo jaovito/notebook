@@ -3,7 +3,7 @@ import {
   type PageSize,
   textLineHeight,
   textWidth,
-} from "@caderno/document-model/render";
+} from "@notebook/document-model/render";
 import type { NotebookPage, TextBlock } from "@shared/notebook";
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";

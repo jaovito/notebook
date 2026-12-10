@@ -1,12 +1,13 @@
 import { Hono } from "hono";
-import { type Documents, TimelineChanged } from "../modules/documents/public";
-import { registerAssetRoutes } from "./asset-routes";
-import { registerRevisionRoutes } from "./revision-routes";
-import type { DocumentRouter } from "./router";
-import { registerSyncRoutes } from "./sync-routes";
+import type { DocumentOperations } from "../../application/ports/documents.port";
+import { TimelineChanged } from "../../domain/errors/timeline-changed.error";
+import { registerAssetRoutes } from "./assets.routes";
+import type { DocumentRouter } from "./document.context";
+import { registerRevisionRoutes } from "./revisions.routes";
+import { registerSyncRoutes } from "./sync.routes";
 
 export function createDocumentRoutes(
-  documents: Documents,
+  documents: DocumentOperations,
   authorize: (request: Request, write: boolean) => Promise<string | null>,
 ) {
   const app: DocumentRouter = new Hono();

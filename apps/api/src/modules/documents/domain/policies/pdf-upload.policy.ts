@@ -1,4 +1,4 @@
-import { maximumPdfBytes } from "@caderno/document-model/render";
+import { maximumPdfBytes } from "@notebook/document-model/render";
 import { InvalidPdf } from "../errors/invalid-pdf.error";
 
 export function requirePdfSize(bytes: Uint8Array) {

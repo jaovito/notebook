@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import * as oauth from "oauth4webapi";
 import Provider from "oidc-provider";
-import type { ProbeConfig } from "../src/integrations/probe-auth";
+import type { ProbeConfig } from "../src/modules/integrations/public";
 
 const callback = "http://127.0.0.1:19999/callback";
 const clientId = "geometry-test-client";

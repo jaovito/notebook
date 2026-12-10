@@ -1,5 +1,5 @@
-import type { GrantScope } from "@caderno/api-contracts/grants";
-import type { NotebookDocument } from "@caderno/document-model";
+import type { GrantScope } from "@notebook/api-contracts/grants";
+import type { NotebookDocument } from "@notebook/document-model";
 
 export interface MutationReceipt {
   grantId: string;

@@ -1,4 +1,4 @@
-import type { NotebookDocument, NotebookPage } from "@caderno/document-model";
+import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
 
 export interface BlockEdit {
   blockId: string;

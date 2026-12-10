@@ -1,11 +1,11 @@
 import { fileURLToPath } from "node:url";
-import type { NotebookPage } from "@caderno/document-model";
+import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import type { NotebookPage } from "@notebook/document-model";
 import {
   paintAnnotations,
   paintPaper,
   regularPage,
-} from "@caderno/document-model/render";
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+} from "@notebook/document-model/render";
 import { renderPdfPage } from "./pdf.adapter";
 
 const font = fileURLToPath(
