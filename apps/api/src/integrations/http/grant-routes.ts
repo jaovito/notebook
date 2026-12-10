@@ -1,12 +1,13 @@
 import {
-  type GrantManagement,
+  type GrantCreated,
+  type GrantOverview,
+  grantId,
+  grantRequest,
   grantScopes,
-  type ManagementActor,
-} from "@caderno/backend/integrations";
+} from "@caderno/api-contracts/grants";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
-import { grantRequest } from "./grant-schema";
+import type { GrantManagement, ManagementActor } from "../../modules/integrations/public";
 
 export function createGrantRoutes(
   management: GrantManagement,
@@ -26,13 +27,19 @@ export function createGrantRoutes(
   });
   app.get("/", async (c) => {
     const ownerId = c.get("actor").ownerId;
+    const { grants, notebooks } = await management.list(ownerId);
     return c.json({
       available: Boolean(provider),
       issuer: provider?.issuer ?? null,
       clientId: provider?.clientId ?? null,
-      scopes: grantScopes,
-      ...(await management.list(ownerId)),
-    });
+      scopes: [...grantScopes],
+      notebooks,
+      grants: grants.map((grant) => ({
+        ...grant,
+        createdAt: grant.createdAt.toISOString(),
+        revokedAt: grant.revokedAt?.toISOString() ?? null,
+      })),
+    } satisfies GrantOverview);
   });
   app.post("/", async (c) => {
     if (!provider) {
@@ -49,10 +56,10 @@ export function createGrantRoutes(
     if ("error" in result) {
       return c.json(result, result.error === "reauth_required" ? 403 : 409);
     }
-    return c.json(result, 201);
+    return c.json(result satisfies GrantCreated, 201);
   });
   app.post("/:id/revoke", async (c) => {
-    const id = z.uuid().safeParse(c.req.param("id")).data;
+    const id = grantId.safeParse(c.req.param("id")).data;
     if (!id) {
       return c.json({ error: "unknown_grant" }, 404);
     }

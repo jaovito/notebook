@@ -11,8 +11,8 @@ import { migrate } from "../../apps/api/db/migrate";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
 import { rewrapDatabase } from "../../apps/api/db/rotate-keyring";
 import { createDocumentRoutes } from "../../apps/api/src/documents/routes";
-import { createDocuments } from "../../packages/backend/src/modules/documents/public";
-import { ServerKeyring } from "../../packages/backend/src/modules/identity/public";
+import { createDocuments } from "../../apps/api/src/modules/documents/public";
+import { ServerKeyring } from "../../apps/api/src/modules/identity/public";
 import { createDocument } from "../../packages/document-model/src/index";
 
 import { samplePdf } from "./document-fixture";

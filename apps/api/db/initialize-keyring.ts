@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { link, mkdir, open, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
-import { ServerKeyring } from "@caderno/backend/identity";
 import type { SQL } from "bun";
 import { readKeyringFile } from "../src/identity/config";
+import { ServerKeyring } from "../src/modules/identity/public";
 
 import { migrationUrl, withDatabase } from "./connection";
 

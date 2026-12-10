@@ -6,11 +6,10 @@ import {
   type LocalDocument,
   unlockVault,
   type Vault,
-} from "@caderno/local-data";
+} from "@shared/local-data";
 import {
   type AccountSession,
-  accountSession,
-  api,
+  auth,
   SessionExpired,
   syncTransport,
 } from "@shared/transport";
@@ -255,13 +254,11 @@ export function useLibrary() {
       const previousIdentity = identityGeneration.current;
 
       try {
-        const response = await api("auth/session", { signal: controller.signal });
-        const identity = response.ok ? accountSession(await response.json()) : null;
+        const identity = await auth.session(controller.signal);
         if (
           !controller.signal.aborted &&
           current === attempt &&
-          previousIdentity === identityGeneration.current &&
-          (identity || response.status === 401)
+          previousIdentity === identityGeneration.current
         ) {
           setAccount(identity);
         }

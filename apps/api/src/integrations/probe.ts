@@ -1,11 +1,11 @@
+import { type AuthInfo, createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import {
   type ProbeRepository,
   probeNotebookId,
   probePageId,
   shapes,
-} from "@caderno/backend/integrations";
-import { type AuthInfo, createMcpHandler, McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+} from "../modules/integrations/public";
 import { type ProbeConfig, probeAuthenticator } from "./probe-auth";
 import { protectedResource } from "./resource";
 

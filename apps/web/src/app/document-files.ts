@@ -4,7 +4,7 @@ import {
   documentSchema,
   type NotebookDocument,
 } from "@caderno/document-model";
-import type { Vault } from "@caderno/local-data";
+import type { Vault } from "@shared/local-data";
 
 function saveFile(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);

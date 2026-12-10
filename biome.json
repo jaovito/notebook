@@ -65,8 +65,8 @@
     {
       "includes": [
         "apps/web/src/**",
-        "packages/{ink-core,ink-web,local-data,contracts,document-model}/src/**",
-        "packages/backend/src/modules/*/{domain,application}/**",
+        "packages/{api-contracts,document-model}/src/**",
+        "apps/api/src/modules/*/{domain,application}/**",
         "!**/*.test.*"
       ],
       "linter": {

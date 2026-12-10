@@ -1,17 +1,18 @@
+import { liveness, readiness } from "@caderno/api-contracts/health";
 import { Hono } from "hono";
 
 export function createHealthApp(checkDatabase: () => Promise<void>) {
   const app = new Hono();
 
-  app.get("/health", (context) => context.json({ status: "ok" }));
+  app.get(liveness.path, (context) => context.json(liveness.ok.parse({ status: "ok" })));
 
-  app.get("/ready", async (context) => {
+  app.get(readiness.path, async (context) => {
     try {
       await checkDatabase();
 
-      return context.json({ status: "ready" });
+      return context.json(readiness.ready.parse({ status: "ready" }));
     } catch {
-      return context.json({ status: "unavailable" }, 503);
+      return context.json(readiness.unavailable.parse({ status: "unavailable" }), 503);
     }
   });
 

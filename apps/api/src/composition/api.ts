@@ -1,10 +1,10 @@
-import { postgresProbe } from "@caderno/backend/integrations";
-import { checkDatabase } from "@caderno/backend/runtime/database";
 import type { SQL } from "bun";
 import { HTTPException } from "hono/http-exception";
 import type { ApiSettings } from "../config/api-settings";
 import { createHealthApp } from "../health";
 import { createProbe } from "../integrations/probe";
+import { postgresProbe } from "../modules/integrations/public";
+import { checkDatabase } from "../runtime/database";
 import { mountPrivateApi } from "./private-api";
 
 export async function composeApi(settings: ApiSettings, database: SQL) {

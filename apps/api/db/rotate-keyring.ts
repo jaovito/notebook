@@ -1,14 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { open } from "node:fs/promises";
-import { previewContext } from "@caderno/backend/documents";
+import type { SQL } from "bun";
+import { readKeyringFile } from "../src/identity/config";
+import { previewContext } from "../src/modules/documents/public";
 import {
   type Envelope,
   type KeyringConfig,
   type SecretContext,
   ServerKeyring,
-} from "@caderno/backend/identity";
-import type { SQL } from "bun";
-import { readKeyringFile } from "../src/identity/config";
+} from "../src/modules/identity/public";
 import { migrationUrl, withDatabase } from "./connection";
 
 interface StoredKey {

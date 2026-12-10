@@ -1,4 +1,4 @@
-import type { Vault } from "@caderno/local-data";
+import type { Vault } from "@shared/local-data";
 import { useState } from "react";
 import { LibraryIcon } from "./LibraryIcon";
 import { focusTextField } from "./library-view";

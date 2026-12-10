@@ -1,5 +1,5 @@
 import "./account.css";
-import { type AccountSession, authRequest } from "@shared/transport";
+import { type AccountSession, auth } from "@shared/transport";
 import { useLayoutEffect, useRef, useState } from "react";
 import { GrantPanel } from "./GrantPanel";
 import { QueueStatus } from "./QueueStatus";
@@ -38,7 +38,7 @@ export function AccountPanel({ session, connected, sync, syncStatus }: Props) {
       return;
     }
     try {
-      await authRequest("logout", {}, session.csrfToken);
+      await auth.logout(session.csrfToken);
       connected(null);
     } catch {
       setMessage("Could not sign out on the server. Try again.");

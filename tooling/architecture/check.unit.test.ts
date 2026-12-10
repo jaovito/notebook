@@ -14,11 +14,11 @@ async function inspect(files: Record<string, string>) {
           paths: { "@features/*": ["./src/features/*"], "@shared/*": ["./src/shared/*"] },
         },
       }),
-      "packages/backend/package.json": JSON.stringify({
-        name: "@caderno/backend",
+      "apps/api/package.json": JSON.stringify({
+        name: "@caderno/api",
         exports: { ".": "./src/index.ts" },
       }),
-      "packages/backend/src/index.ts": "export const version = 1;",
+      "apps/api/src/index.ts": "export const version = 1;",
       ...files,
     };
     for (const [path, text] of Object.entries(inputs)) {
@@ -27,11 +27,7 @@ async function inspect(files: Record<string, string>) {
     }
 
     mkdirSync(join(root, "node_modules/@caderno"), { recursive: true });
-    symlinkSync(
-      join(root, "packages/backend"),
-      join(root, "node_modules/@caderno/backend"),
-      "dir",
-    );
+    symlinkSync(join(root, "apps/api"), join(root, "node_modules/@caderno/api"), "dir");
 
     return await checkArchitecture(root);
   } finally {
@@ -55,7 +51,8 @@ test("aliases, relative paths, dynamic imports and re-exports obey web boundarie
     "apps/web/src/app/router.ts": 'export { page } from "@features/editor/page";',
     "apps/web/src/features/editor/index.ts": 'export const page = import("../library");',
     "apps/web/src/features/editor/page.ts":
-      'export { version as page } from "@caderno/backend";',
+      'export { version as page } from "../../../../api/src/modules/documents/public";',
+    "apps/api/src/modules/documents/public.ts": "export const version = 1;",
     "apps/web/src/features/library/index.ts": "export const books = [];",
     "apps/web/src/shared/preferences.ts":
       'export type { books } from "../features/library";',
@@ -82,26 +79,34 @@ test("app imports shared through its alias and browser code cannot load server c
   expect(errors.join("\n")).toContain("private configuration");
 });
 
-test("the ink engine stays independent of React and persistence accesses no server runtime", async () => {
+test("shared contracts and document data remain independent of server and UI frameworks", async () => {
   const errors = await inspect({
-    "packages/ink-core/src/sample.ts": 'export { useMemo } from "react";',
-    "packages/local-data/src/database.ts": 'export { SQL } from "bun";',
+    "packages/document-model/src/sample.ts": 'export { useMemo } from "react";',
+    "apps/web/src/shared/local-data/database.ts": [
+      'export { useEffect } from "react";',
+      'export { SQL } from "bun";',
+    ].join("\n"),
+    "packages/api-contracts/src/sample.ts": [
+      'export { readFile } from "node:fs";',
+      'export { Server } from "@modelcontextprotocol/server";',
+    ].join("\n"),
   });
 
+  expect(errors).toHaveLength(5);
   expect(errors.join("\n")).toContain("independent of React");
   expect(errors.join("\n")).toContain("cannot import server modules");
+  expect(errors.join("\n")).toContain("Keep shared wire contracts");
 });
 
 test("a backend domain cannot depend on adapters, runtime services or another context's internals", async () => {
   const errors = await inspect({
-    "packages/backend/src/modules/identity/domain/session.ts": [
+    "apps/api/src/modules/identity/domain/session.ts": [
       'import { database } from "../adapters/database";',
       'import type { Resource } from "../../documents/domain/resource";',
       'export { SQL } from "bun";',
     ].join("\n"),
-    "packages/backend/src/modules/identity/adapters/database.ts":
-      "export const database = 1;",
-    "packages/backend/src/modules/documents/domain/resource.ts":
+    "apps/api/src/modules/identity/adapters/database.ts": "export const database = 1;",
+    "apps/api/src/modules/documents/domain/resource.ts":
       "export interface Resource { id: string }",
   });
 
@@ -126,7 +131,7 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
       'void connection.unsafe<{ sample: number }[]>("SELECT 1");',
       'void connection?.["unsafe"]?.("SELECT 1");',
     ].join("\n"),
-    "packages/backend/src/records.ts":
+    "apps/api/src/modules/documents/adapters/records.ts":
       'export const read = () => pool.primary.unsafe("SELECT 1");',
     "apps/api/tests/fixture.ts": raw,
     "apps/api/db/operator.ts": raw,
@@ -134,9 +139,9 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
   });
 
   expect(errors.map((error) => error.split(": ").at(0)).sort()).toEqual([
+    "apps/api/src/modules/documents/adapters/records.ts:1",
     "apps/api/src/routes.ts:2",
     "apps/api/src/routes.ts:3",
-    "packages/backend/src/records.ts:1",
   ]);
   expect(
     errors.every((error) => error.includes("Use parameterized SQL tagged templates")),
@@ -149,7 +154,7 @@ test("cycles, computed module paths and unexported workspace subpaths fail", asy
     "apps/web/src/shared/b.ts": 'import "./a";',
     "apps/web/src/shared/dynamic.ts":
       "export const load = (name: string) => import(name);",
-    "apps/api/src/entry.ts": 'import "@caderno/backend/src/index";',
+    "apps/api/src/entry.ts": 'import "@caderno/api/src/index";',
   });
 
   const messages = errors.join("\n");
@@ -162,13 +167,13 @@ test("HTTP adapters and use cases delegate persistence and keep transport framew
   const errors = await inspect({
     "apps/api/src/documents/routes.ts": 'import type { SQL } from "bun";',
     "apps/api/src/composition/api.ts": 'import type { SQL } from "bun";',
-    "packages/backend/src/modules/documents/public.ts": "export const marker = true;",
-    "packages/backend/src/modules/documents/application/sync.ts": [
+    "apps/api/src/modules/documents/public.ts": "export const marker = true;",
+    "apps/api/src/modules/documents/application/sync.ts": [
       'import { marker } from "../public";',
       'import type { Hono } from "hono";',
       "const row = await db`SELECT id FROM records`;",
     ].join("\n"),
-    "packages/backend/src/modules/documents/adapters/records.ts":
+    "apps/api/src/modules/documents/adapters/records.ts":
       "const row = await db`SELECT id FROM records`;",
   });
 
@@ -178,4 +183,62 @@ test("HTTP adapters and use cases delegate persistence and keep transport framew
   expect(messages).toContain("own public entry point");
   expect(messages).toContain("access infrastructure through ports");
   expect(messages).toContain("Move database queries");
+});
+
+test("API composition wires repositories while transports call the public context API", async () => {
+  const errors = await inspect({
+    "apps/api/src/runtime/database.ts": [
+      'import { SQL } from "bun";',
+      "export const ready = (db: SQL) => db`SELECT 1`;",
+    ].join("\n"),
+    "apps/api/src/modules/documents/domain/note.ts":
+      "export interface Note { id: string }",
+    "apps/api/src/modules/documents/application/find-note.ts": [
+      'import type { Note } from "../domain/note";',
+      "export type FindNote = (id: string) => Promise<Note>;",
+    ].join("\n"),
+    "apps/api/src/modules/documents/adapters/records.ts": [
+      'import type { SQL } from "bun";',
+      'import type { FindNote } from "../application/find-note";',
+      `export const records = (db: SQL): FindNote => async id => (await db\`SELECT id FROM notes WHERE id = \${id}\`)[0];`,
+    ].join("\n"),
+    "apps/api/src/modules/documents/composition.ts":
+      'export { records as createDocuments } from "./adapters/records";',
+    "apps/api/src/modules/documents/public.ts":
+      'export { createDocuments } from "./composition";',
+    "apps/api/src/modules/integrations/composition.ts":
+      'export { createDocuments } from "../documents/public";',
+    "apps/api/src/documents/routes.ts":
+      'import { createDocuments } from "../modules/documents/public";',
+  });
+
+  expect(errors).toEqual([]);
+});
+
+test("moving contexts into the API keeps transport, configuration and storage out of the core", async () => {
+  const errors = await inspect({
+    "apps/api/src/config/settings.ts": "export const db = 1;",
+    "apps/api/src/runtime/database.ts": "export const db = 1;",
+    "apps/api/src/documents/routes.ts": [
+      'import { db } from "../runtime/database";',
+      'import { records } from "../modules/documents/adapters/records";',
+    ].join("\n"),
+    "apps/api/src/modules/documents/domain/note.ts": 'import "../../../config/settings";',
+    "apps/api/src/modules/documents/application/find-note.ts": [
+      'import "../../../documents/routes";',
+      'import "../../../runtime/database";',
+    ].join("\n"),
+    "apps/api/src/modules/documents/adapters/records.ts": "export const records = 1;",
+    "packages/example/src/shared.ts": 'import "../../../apps/api/src/config/settings";',
+    "apps/reporting/src/handler.ts": 'import { version } from "@caderno/api";',
+  });
+
+  const messages = errors.join("\n");
+  expect(errors).toHaveLength(7);
+  expect(messages).toContain("inject a port into the transport");
+  expect(messages).toContain("through public.ts");
+  expect(messages).toContain("cannot depend on transports");
+  expect(messages).toContain("access infrastructure through ports");
+  expect(messages).toContain("A shared package cannot depend on an application");
+  expect(messages).toContain("Share code between applications through a package");
 });

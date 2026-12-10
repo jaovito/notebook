@@ -12,7 +12,7 @@ interface PdfUploads {
     digest: string,
     bytes: number,
     timeline?: string,
-  ): Promise<UploadState>;
+  ): Promise<Exclude<UploadState, "missing">>;
   uploadState(
     owner: string,
     id: string,

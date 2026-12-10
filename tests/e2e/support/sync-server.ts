@@ -17,11 +17,11 @@ import { grantRoutes } from "../../../apps/api/src/integrations/composition";
 import {
   createDocuments,
   rotateTimeline,
-} from "../../../packages/backend/src/modules/documents/public";
+} from "../../../apps/api/src/modules/documents/public";
 import {
   createIdentity,
   ServerKeyring,
-} from "../../../packages/backend/src/modules/identity/public";
+} from "../../../apps/api/src/modules/identity/public";
 
 interface ServerFixture {
   origin: string;

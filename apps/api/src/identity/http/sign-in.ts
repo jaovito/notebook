@@ -1,9 +1,14 @@
-import type { IdentityService } from "@caderno/backend/identity";
+import {
+  type AccountSession,
+  type ChallengeResponse,
+  loginRequest,
+  verifyRequest,
+} from "@caderno/api-contracts/identity";
 import type { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
+import type { IdentityService } from "../../modules/identity/public";
 import type { BrowserContext, BrowserEnvironment } from "./context";
 import { cookie, cookieOptions, preauthCookie, sessionCookie } from "./cookies";
-import { login, verify } from "./schemas";
 
 export function registerSignIn(
   app: Hono<BrowserEnvironment>,
@@ -15,7 +20,7 @@ export function registerSignIn(
     if (!ctx) {
       return c.json({ error: "invalid_request_context" }, 403);
     }
-    const input = login.safeParse(await c.req.json().catch(() => null));
+    const input = loginRequest.safeParse(await c.req.json().catch(() => null));
     if (!input.success) {
       return c.json({ error: "invalid_request" }, 400);
     }
@@ -26,7 +31,7 @@ export function registerSignIn(
       ctx,
     );
     return result
-      ? c.json({ challenge: result })
+      ? c.json({ challenge: result } satisfies ChallengeResponse)
       : c.json({ error: "authentication_denied" }, 401);
   });
 
@@ -35,7 +40,7 @@ export function registerSignIn(
     if (!ctx) {
       return c.json({ error: "invalid_request_context" }, 403);
     }
-    const input = verify.safeParse(await c.req.json().catch(() => null));
+    const input = verifyRequest.safeParse(await c.req.json().catch(() => null));
     if (!input.success) {
       return c.json({ error: "invalid_request" }, 400);
     }
@@ -54,6 +59,10 @@ export function registerSignIn(
       maxAge: 7 * 86400,
     });
     deleteCookie(c, preauthCookie, cookieOptions);
-    return c.json({ ownerId: result.ownerId, csrfToken: result.csrfToken });
+
+    return c.json({
+      ownerId: result.ownerId,
+      csrfToken: result.csrfToken,
+    } satisfies AccountSession);
   });
 }

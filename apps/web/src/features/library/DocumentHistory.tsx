@@ -1,23 +1,13 @@
-import { documentSchema, type NotebookDocument } from "@caderno/document-model";
-import { api, objectValue, stringValue } from "@shared/transport";
+import {
+  documentHistory,
+  documentRevision,
+  type DocumentHistory as HistoryResponse,
+  previewPending,
+} from "@caderno/api-contracts/documents";
+import type { NotebookDocument } from "@caderno/document-model";
+import { api } from "@shared/transport";
 import { useState } from "react";
 
-interface HistoryItem {
-  revision: number;
-  source: string;
-  createdAt: string;
-}
-function parseRow(record: unknown): HistoryItem {
-  const row = objectValue(record);
-  if (typeof row.revision !== "number" || !Number.isSafeInteger(row.revision)) {
-    throw new Error("Invalid revision.");
-  }
-  return {
-    revision: row.revision,
-    source: stringValue(row.source),
-    createdAt: stringValue(row.createdAt),
-  };
-}
 export function DocumentHistory({
   item,
   save,
@@ -25,7 +15,7 @@ export function DocumentHistory({
   item: NotebookDocument;
   save: (value: NotebookDocument) => void;
 }) {
-  const [rows, setRows] = useState<HistoryItem[]>([]);
+  const [rows, setRows] = useState<HistoryResponse["revisions"]>([]);
   const [before, setBefore] = useState<number>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,13 +36,9 @@ export function DocumentHistory({
     if (!res.ok) {
       throw new Error("History unavailable.");
     }
-    const data = objectValue(await res.json());
-    if (!Array.isArray(data.revisions)) {
-      throw new Error("Invalid history.");
-    }
-    const revisions = data.revisions.map(parseRow);
+    const { revisions, nextCursor } = documentHistory.parse(await res.json());
     setRows((current) => (cursor ? [...current, ...revisions] : revisions));
-    setBefore(typeof data.nextCursor === "number" ? data.nextCursor : undefined);
+    setBefore(nextCursor ?? undefined);
     if (!revisions.length && !cursor) {
       setMessage("Sync this document to start its server history.");
     }
@@ -62,7 +48,7 @@ export function DocumentHistory({
     if (!res.ok) {
       throw new Error("Revision unavailable.");
     }
-    const historical = documentSchema.parse(objectValue(await res.json()).document);
+    const historical = documentRevision.parse(await res.json()).document;
     if (historical.id !== item.id) {
       throw new Error("Unexpected document.");
     }
@@ -79,11 +65,14 @@ export function DocumentHistory({
     const res = await api(
       `${base}/pages/${encodeURIComponent(page.id)}/preview?revision=${revision}`,
     );
+    if (res.status === 202) {
+      previewPending.parse(await res.json());
+      setMessage(`Revision ${revision} is synced. Its preview is pending.`);
+      return;
+    }
     await res.body?.cancel();
     if (res.status === 200) {
       setMessage(`First-page preview ready for revision ${revision}.`);
-    } else if (res.status === 202) {
-      setMessage(`Revision ${revision} is synced. Its preview is pending.`);
     } else if (res.status === 404) {
       setMessage("The current first page does not exist in this revision.");
     } else {

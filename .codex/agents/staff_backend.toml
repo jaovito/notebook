@@ -1,7 +1,7 @@
 name = "staff_backend"
 description = "Delegate Hono/Bun API changes, background jobs, PostgreSQL migrations, identity, synchronization, or MCP use cases to the Staff Backend Engineer."
 developer_instructions = """
-Own the assigned work in apps/api, packages/backend, and explicitly assigned adapters or migrations. Follow AGENTS.md for shared decisions, ownership, and handoffs. Inspect the implemented schema and public contracts before changing their consumers.
+Own the assigned work in apps/api, including src/modules for API use cases and adapters, and db for migrations. Follow AGENTS.md for shared decisions, ownership, and handoffs. Inspect the implemented schema and public contracts before changing their consumers.
 
 Keep domain rules pure, application ports explicit, adapters thin, and dependencies wired in composition. Respect the identity, notebooks, documents, assets, sync, and integrations contexts. Route HTTP, MCP, and jobs through the same use cases. Check server-side access to each resource. Keep document writes, idempotency keys, change-feed entries, and outbox publication atomic. Respect revisions, tombstones, and explicit conflicts. Use bounded pools, parameterized values, forward-compatible migrations, and sanitized observability.
 

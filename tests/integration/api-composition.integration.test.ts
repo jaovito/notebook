@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { composeApi } from "../../apps/api/src/composition/api";
 import { apiSettings } from "../../apps/api/src/config/api-settings";
+import { ServerKeyring } from "../../apps/api/src/modules/identity/public";
 import { temporaryDatabase } from "../../apps/api/tests/temporary-database";
-import { ServerKeyring } from "../../packages/backend/src/modules/identity/public";
 
 test("production wiring mounts private routes only after setup and keeps health available", async () => {
   await temporaryDatabase(async (_, database, url) => {

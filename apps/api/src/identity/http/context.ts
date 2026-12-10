@@ -1,13 +1,14 @@
+import type { ContextResponse } from "@caderno/api-contracts/identity";
+import type { Context } from "hono";
+import { setCookie } from "hono/cookie";
+import { HTTPException } from "hono/http-exception";
 import {
   digest,
   type IdentityService,
   opaqueToken,
   type ServerKeyring,
   sameSecret,
-} from "@caderno/backend/identity";
-import type { Context } from "hono";
-import { setCookie } from "hono/cookie";
-import { HTTPException } from "hono/http-exception";
+} from "../../modules/identity/public";
 import { clientAddress } from "../config";
 import {
   allowedOrigin,
@@ -57,14 +58,13 @@ export function browserContext(
 
   function open(c: Context<BrowserEnvironment>) {
     const current = contextCookie(c.req.raw);
-    if (current) {
-      return c.json({
-        csrfToken: keys.mac("csrf", ["preauth", current], keys.indexKeyId),
-      });
+    const context = current ?? `${Date.now()}.${opaqueToken()}`;
+    if (!current) {
+      setCookie(c, preauthCookie, context, { ...cookieOptions, maxAge: 600 });
     }
-    const context = `${Date.now()}.${opaqueToken()}`;
-    setCookie(c, preauthCookie, context, { ...cookieOptions, maxAge: 600 });
-    return c.json({ csrfToken: keys.mac("csrf", ["preauth", context], keys.indexKeyId) });
+    return c.json({
+      csrfToken: keys.mac("csrf", ["preauth", context], keys.indexKeyId),
+    } satisfies ContextResponse);
   }
 
   function preauth(request: Request) {

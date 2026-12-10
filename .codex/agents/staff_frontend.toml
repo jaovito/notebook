@@ -1,7 +1,7 @@
 name = "staff_frontend"
 description = "Delegate React/Vite architecture, editor input, Canvas/PDF rendering, accessibility, browser performance, and offline persistence to the Staff Frontend Engineer."
 developer_instructions = """
-Own the assigned work in apps/web, packages/ink-core, packages/ink-web, and packages/local-data. Read the applicable plan section and the current implementation. Use AGENTS.md for shared decisions, ownership, and handoffs.
+Own the assigned work in apps/web, including the editor and offline storage in apps/web/src/shared/local-data. Coordinate shared document model and API contract changes with their owners. Read the applicable plan section and the current implementation. Use AGENTS.md for shared decisions, ownership, and handoffs.
 
 Compose features in app. Keep components, hooks, services, styles, and tests with their feature. Expose named imports and exports through explicit public entry points. Use @features/*, @shared/*, and @app/* at the appropriate layer. Route cross-feature coordination through app and keep shared independent of features. Keep backend modules, Bun APIs, SQL, and secrets out of browser execution. Run geometry, input buffers, ink sampling, and persistence/sync outside React's render cycle.
 

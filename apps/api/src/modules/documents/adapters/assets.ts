@@ -43,7 +43,7 @@ export class PdfAssets {
     digest: string,
     bytes: number,
     timeline?: string,
-  ): Promise<UploadState> {
+  ): Promise<Exclude<UploadState, "missing">> {
     return this.database.begin(async (tx) => {
       if (timeline) {
         await guardTimeline(tx, timeline);

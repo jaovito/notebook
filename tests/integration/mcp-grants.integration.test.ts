@@ -4,17 +4,17 @@ import { provisionOwner } from "../../apps/api/db/provision-owner";
 import { createHealthApp } from "../../apps/api/src/health";
 import { browserAuth } from "../../apps/api/src/identity/routes";
 import { grantRoutes, notebookMcp } from "../../apps/api/src/integrations/composition";
-import { probeClient } from "../../apps/api/tests/probe-client";
-import { startFixtureIssuer } from "../../apps/api/tests/probe-provider";
-import { temporaryDatabase } from "../../apps/api/tests/temporary-database";
-import { testFactor } from "../../apps/api/tests/test-factor";
-import { createDocuments } from "../../packages/backend/src/modules/documents/public";
+import { createDocuments } from "../../apps/api/src/modules/documents/public";
 import {
   createIdentity,
   digest,
   ServerKeyring,
-} from "../../packages/backend/src/modules/identity/public";
-import { grantScopes } from "../../packages/backend/src/modules/integrations/public";
+} from "../../apps/api/src/modules/identity/public";
+import { grantScopes } from "../../apps/api/src/modules/integrations/public";
+import { probeClient } from "../../apps/api/tests/probe-client";
+import { startFixtureIssuer } from "../../apps/api/tests/probe-provider";
+import { temporaryDatabase } from "../../apps/api/tests/temporary-database";
+import { testFactor } from "../../apps/api/tests/test-factor";
 import { createDocument } from "../../packages/document-model/src/index";
 import { samplePdf } from "./document-fixture";
 import { exerciseExports } from "./mcp-export-assertions";

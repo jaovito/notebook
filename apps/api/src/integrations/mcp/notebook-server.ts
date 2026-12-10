@@ -1,9 +1,4 @@
 import {
-  grantScopes,
-  type NotebookServices,
-  type Principal,
-} from "@caderno/backend/integrations";
-import {
   createMcpHandler,
   getOAuthProtectedResourceMetadataUrl,
   McpServer,
@@ -11,6 +6,11 @@ import {
   OAuthErrorCode,
   requireBearerAuth,
 } from "@modelcontextprotocol/server";
+import {
+  grantScopes,
+  type NotebookServices,
+  type Principal,
+} from "../../modules/integrations/public";
 import { type ProbeConfig, tokenVerifier } from "../probe-auth";
 import { protectedResource } from "../resource";
 import { registerExports } from "./notebook-exports";

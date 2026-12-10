@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { boundaryViolation } from "./boundaries";
+import { boundaryViolation, permitsDatabaseQueries } from "./boundaries";
+import { checkSharedPackages } from "./shared-packages";
 import { inspectSource } from "./source";
 
 function resolveTarget(specifier: string, file: string, root: string) {
@@ -107,7 +108,7 @@ function sqlViolations(
   code: string,
   source: ReturnType<typeof inspectSource>,
 ) {
-  if (!file.startsWith("apps/api/src/") && !file.startsWith("packages/backend/src/")) {
+  if (!file.startsWith("apps/api/src/")) {
     return [];
   }
   const location = (start: number) =>
@@ -117,10 +118,7 @@ function sqlViolations(
     (start) =>
       `${location(start)}: Use parameterized SQL tagged templates in request-serving code. Direct .unsafe() calls are forbidden.`,
   );
-  if (
-    file.startsWith("apps/api/src/") ||
-    /^packages\/backend\/src\/modules\/[^/]+\/(?:domain|application)\//.test(file)
-  ) {
+  if (!permitsDatabaseQueries(file)) {
     for (const start of source.sqlStatements) {
       errors.push(
         `${location(start)}: Move database queries to a backend persistence adapter.`,
@@ -139,17 +137,26 @@ function workspaceViolation(source: string, target: string, specifier: string) {
   ) {
     return "Application code cannot import from tooling, tests, or outside the workspace.";
   }
-  if (
-    workspace(target) &&
-    workspace(target) !== workspace(source) &&
-    !specifier.startsWith("@caderno/")
-  ) {
+  const targetWorkspace = workspace(target);
+  if (!targetWorkspace || targetWorkspace === workspace(source)) {
+    return;
+  }
+  if (source.startsWith("apps/") && targetWorkspace.startsWith("apps/")) {
+    return "Share code between applications through a package.";
+  }
+  if (!specifier.startsWith("@caderno/")) {
     return "Import across workspaces through the package's exported name.";
   }
 }
 
 if (import.meta.main) {
-  const errors = await checkArchitecture(process.cwd());
+  const root = process.cwd();
+  const [imports, packages] = await Promise.all([
+    checkArchitecture(root),
+    checkSharedPackages(root),
+  ]);
+
+  const errors = [...imports, ...packages];
   if (errors.length > 0) {
     console.error(errors.join("\n"));
     process.exitCode = 1;

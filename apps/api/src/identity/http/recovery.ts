@@ -1,7 +1,12 @@
-import type { IdentityService } from "@caderno/backend/identity";
+import {
+  type RecoveryResponse,
+  type ResetResponse,
+  recoveryRequest,
+  resetRequest,
+} from "@caderno/api-contracts/identity";
 import type { Hono } from "hono";
+import type { IdentityService } from "../../modules/identity/public";
 import type { BrowserContext, BrowserEnvironment } from "./context";
-import { recover, reset } from "./schemas";
 
 export function registerRecovery(
   app: Hono<BrowserEnvironment>,
@@ -13,7 +18,7 @@ export function registerRecovery(
     if (!ctx) {
       return c.json({ error: "invalid_request_context" }, 403);
     }
-    const input = recover.safeParse(await c.req.json().catch(() => null));
+    const input = recoveryRequest.safeParse(await c.req.json().catch(() => null));
     if (!input.success) {
       return c.json({ error: "invalid_request" }, 400);
     }
@@ -24,7 +29,7 @@ export function registerRecovery(
       ctx,
     );
     return result
-      ? c.json({ resetGrant: result })
+      ? c.json({ resetGrant: result } satisfies RecoveryResponse)
       : c.json({ error: "authentication_denied" }, 401);
   });
 
@@ -33,7 +38,7 @@ export function registerRecovery(
     if (!ctx) {
       return c.json({ error: "invalid_request_context" }, 403);
     }
-    const input = reset.safeParse(await c.req.json().catch(() => null));
+    const input = resetRequest.safeParse(await c.req.json().catch(() => null));
     if (!input.success) {
       return c.json({ error: "invalid_request" }, 400);
     }
@@ -43,6 +48,8 @@ export function registerRecovery(
       browser.address(c),
       ctx,
     );
-    return result ? c.json(result) : c.json({ error: "authentication_denied" }, 401);
+    return result
+      ? c.json(result satisfies ResetResponse)
+      : c.json({ error: "authentication_denied" }, 401);
   });
 }

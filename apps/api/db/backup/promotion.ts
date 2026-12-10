@@ -1,7 +1,7 @@
-import { rotateTimeline } from "@caderno/backend/documents";
-import type { ServerKeyring } from "@caderno/backend/identity";
-import { enrollment, insertCodes } from "@caderno/backend/identity";
 import type { SQL } from "bun";
+import { rotateTimeline } from "../../src/modules/documents/public";
+import type { ServerKeyring } from "../../src/modules/identity/public";
+import { enrollment, insertCodes } from "../../src/modules/identity/public";
 
 export async function prepareRestoredAccess(
   database: SQL,

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ServerKeyring } from "@caderno/backend/identity";
+import { ServerKeyring } from "../modules/identity/public";
 import { clientAddress, requirePrivateSettings, webOrigin } from "./config";
 
 test("production startup requires the private keyring and an HTTPS origin", () => {

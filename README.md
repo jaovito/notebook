@@ -69,11 +69,13 @@ bun run test:e2e
 | `apps/web` | React/Vite app, writing surface, service worker and installable assets |
 | `apps/api/src` | HTTP and MCP input adapters, request schemas, and process composition |
 | `apps/api/db` | SQL migrations, bootstrap, seeding, and operator commands |
-| `packages/backend/src/modules` | Identity, documents, and integrations domain models, use cases, ports, and adapters |
-| `packages/document-model`, `packages/local-data` | Shared document schema, rendering, encrypted persistence, transfer and sync |
+| `apps/api/src/modules` | Identity, documents, and integrations domain models, use cases, ports, and adapters |
+| `packages/document-model` | Notebook format and rendering shared by the editor and server |
+| `packages/api-contracts` | Browser API request and response schemas, with types inferred from Zod |
+| `apps/web/src/shared/local-data` | Encrypted browser persistence, vault transfer and synchronization |
 | `tests/integration`, `tests/e2e` | Database, API and browser regression suites |
 
-Each backend module keeps business policies in `domain/`, workflows and their required interfaces in `application/`, and PostgreSQL and platform services in `adapters/`. A module’s `composition.ts` wires its dependencies and `public.ts` exposes its entry points. The API starts background jobs in the same process. Run `bun run check:boundaries` to check dependency direction.
+Each API module keeps business policies in `domain/`, workflows and their required interfaces in `application/`, and PostgreSQL and platform services in `adapters/`. A module’s `composition.ts` wires its dependencies and `public.ts` exposes its entry points. The API starts background jobs in the same process. Run `bun run check:boundaries` to check dependency direction.
 
 ## Contributing and operating
 

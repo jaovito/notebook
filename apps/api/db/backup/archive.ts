@@ -12,8 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { Writable } from "node:stream";
-import { type KeyringConfig, ServerKeyring } from "@caderno/backend/identity";
 import { SQL } from "bun";
+import { type KeyringConfig, ServerKeyring } from "../../src/modules/identity/public";
 import { migrate } from "../migrate";
 import {
   type Command,

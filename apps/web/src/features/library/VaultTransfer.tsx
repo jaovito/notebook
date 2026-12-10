@@ -1,4 +1,4 @@
-import { importVaultTransfer, type Vault } from "@caderno/local-data";
+import { importVaultTransfer, type Vault } from "@shared/local-data";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { LibraryIcon } from "./LibraryIcon";
 

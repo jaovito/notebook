@@ -12,5 +12,5 @@
     "tests",
     "playwright.config.ts"
   ],
-  "exclude": ["packages/local-data", "tests/e2e"]
+  "exclude": ["tests/e2e"]
 }

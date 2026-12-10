@@ -1,9 +1,4 @@
-import {
-  type AccountSession,
-  accountSession,
-  authRequest,
-  stringValue,
-} from "@shared/transport";
+import { type AccountSession, auth } from "@shared/transport";
 import { type FormEvent, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Stage = "login" | "verify" | "recover" | "reset";
@@ -53,47 +48,38 @@ export function SignInDialog({ onDismiss, onSignIn }: Props) {
   async function advance(data: FormData, csrf: string) {
     switch (stage) {
       case "login": {
-        const result = await authRequest(
-          "login",
+        const result = await auth.login(
           { login: field(data, "login"), password: field(data, "password") },
           csrf,
         );
-        setChallenge(stringValue(result.challenge));
+        setChallenge(result.challenge);
         setStage("verify");
         break;
       }
       case "verify": {
-        const result = await authRequest(
-          "verify",
-          { challenge, code: field(data, "code") },
-          csrf,
-        );
+        const result = await auth.verify({ challenge, code: field(data, "code") }, csrf);
         if (dialog.current?.open) {
-          onSignIn(accountSession(result));
+          onSignIn(result);
         }
         break;
       }
       case "recover": {
-        const result = await authRequest(
-          "recovery/verify",
+        const result = await auth.recover(
           { login: field(data, "login"), code: field(data, "code") },
           csrf,
         );
-        setGrant(stringValue(result.resetGrant));
+        setGrant(result.resetGrant);
         setStage("reset");
         break;
       }
       case "reset": {
-        const result = await authRequest(
-          "recovery/reset",
+        const result = await auth.reset(
           { resetGrant: grant, password: field(data, "password") },
           csrf,
         );
-        setChallenge(stringValue(result.challenge));
-        setTotpUri(stringValue(result.totpUri));
-        if (Array.isArray(result.recoveryCodes)) {
-          setRecovery(result.recoveryCodes.map(stringValue));
-        }
+        setChallenge(result.challenge);
+        setTotpUri(result.totpUri);
+        setRecovery(result.recoveryCodes ?? []);
 
         setGrant("");
         setStage("verify");
@@ -109,10 +95,9 @@ export function SignInDialog({ onDismiss, onSignIn }: Props) {
     setWorking(true);
     setMessage("");
     try {
-      const context = await authRequest("context");
-      const csrf = stringValue(context.csrfToken);
+      const { csrfToken } = await auth.context();
       if (dialog.current?.open) {
-        await advance(data, csrf);
+        await advance(data, csrfToken);
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Sign-in failed.");

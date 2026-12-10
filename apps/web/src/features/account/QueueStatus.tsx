@@ -1,12 +1,7 @@
-import { api, objectValue } from "@shared/transport";
+import { queueStatus } from "@caderno/api-contracts/documents";
+import { api } from "@shared/transport";
 import { useState } from "react";
 
-function count(value: unknown) {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-    throw new Error("Invalid queue count.");
-  }
-  return value;
-}
 export function QueueStatus() {
   const [status, setStatus] = useState("");
   async function refresh() {
@@ -15,15 +10,15 @@ export function QueueStatus() {
       if (!response.ok) {
         throw new Error("Status unavailable.");
       }
-      const row = objectValue(await response.json());
+      const row = queueStatus.parse(await response.json());
       const last =
         typeof row.lastSuccessfulRenderAt === "string"
           ? new Date(row.lastSuccessfulRenderAt).toLocaleString()
           : "None yet";
 
-      const age = row.oldestWaitSeconds === null ? 0 : count(row.oldestWaitSeconds);
+      const age = row.oldestWaitSeconds ?? 0;
       setStatus(
-        `Pending: ${count(row.pending)} · Running: ${count(row.running)} · Failed: ${count(row.dead)} · Oldest wait: ${age}s · Last preview: ${last}`,
+        `Pending: ${row.pending} · Running: ${row.running} · Failed: ${row.dead} · Oldest wait: ${age}s · Last preview: ${last}`,
       );
     } catch {
       setStatus("Preview status unavailable.");

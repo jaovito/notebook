@@ -1,6 +1,9 @@
 import { open } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
+import type { SQL } from "bun";
+import { z } from "zod";
+import { loadKeyring } from "../src/identity/config";
 import {
   enrollment,
   hashOptions,
@@ -8,10 +11,7 @@ import {
   normalizeLogin,
   permittedPassword,
   type ServerKeyring,
-} from "@caderno/backend/identity";
-import type { SQL } from "bun";
-import { z } from "zod";
-import { loadKeyring } from "../src/identity/config";
+} from "../src/modules/identity/public";
 import { migrationUrl, withDatabase } from "./connection";
 
 type Secrets = { totpUri: string; recoveryCodes: string[] };

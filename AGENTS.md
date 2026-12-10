@@ -2,7 +2,7 @@
 
 ## Project and design
 
-Bun workspaces contain the React/Vite PWA in `apps/web`, the Hono API in `apps/api`, and PostgreSQL adapters in `packages/backend`. The API process also runs durable jobs. API migrations, seed data, and operator commands belong in `apps/api/db`. The shared document format lives in `packages/document-model`, encrypted browser storage in `packages/local-data`, and installable PWA assets in `apps/web/public`.
+Bun workspaces contain the React/Vite PWA in `apps/web`, the Hono API in `apps/api`, and shared libraries in `packages`. Keep API use cases, repository ports, and PostgreSQL adapters together in `apps/api/src/modules/<context>`. The API process also runs durable jobs. API migrations, seed data, and operator commands belong in `apps/api/db`. Keep project packages shared by multiple apps. Web and API import wire schemas from `packages/api-contracts` and the notebook format from `packages/document-model`. Encrypted browser storage lives in `apps/web/src/shared/local-data`.
 
 The original product plan is available locally as `Plano_Completo_Caderno_PWA.md`. Open Design defines layouts, components, and themes in `DESIGN-SYSTEM.md` and `index.html`. On the maintainer’s Mac, set `OPEN_DESIGN_DIR="$HOME/Library/Application Support/Open Design/namespaces/release-stable/data/projects/c69ddfe2-1b4f-40f0-abcb-3dc6e92d70a2"`. Run `bun run design:sync` after token changes and `bun run check:design` to verify parity. Use these CSS variables throughout the frontend.
 

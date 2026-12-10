@@ -1,5 +1,5 @@
-import { type Documents, TimelineChanged } from "@caderno/backend/documents";
 import { Hono } from "hono";
+import { type Documents, TimelineChanged } from "../modules/documents/public";
 import { registerAssetRoutes } from "./asset-routes";
 import { registerRevisionRoutes } from "./revision-routes";
 import type { DocumentRouter } from "./router";

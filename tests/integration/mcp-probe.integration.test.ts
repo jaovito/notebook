@@ -6,9 +6,9 @@ import {
 } from "../../apps/api/db/connection";
 import { migrate } from "../../apps/api/db/migrate";
 import { createProbe } from "../../apps/api/src/integrations/probe";
+import { postgresProbe } from "../../apps/api/src/modules/integrations/public";
 import { probeClient } from "../../apps/api/tests/probe-client";
 import { startFixtureIssuer } from "../../apps/api/tests/probe-provider";
-import { postgresProbe } from "../../packages/backend/src/modules/integrations/public";
 
 test("OAuth PKCE authorizes the scoped MCP fixture and revocation ends access", async () => {
   const testDatabase =

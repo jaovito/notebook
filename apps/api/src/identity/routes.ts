@@ -1,6 +1,6 @@
-import type { IdentityService, ServerKeyring } from "@caderno/backend/identity";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import type { IdentityService, ServerKeyring } from "../modules/identity/public";
 import { type BrowserEnvironment, browserContext } from "./http/context";
 import { allowedOrigin } from "./http/cookies";
 import { registerRecovery } from "./http/recovery";

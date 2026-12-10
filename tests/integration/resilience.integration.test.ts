@@ -8,9 +8,9 @@ import { initializeLocalKeyring } from "../../apps/api/db/initialize-keyring";
 import { migrate } from "../../apps/api/db/migrate";
 import { appRolePassword } from "../../apps/api/src/config/environment";
 import { createHealthApp } from "../../apps/api/src/health";
-import { createDocuments } from "../../packages/backend/src/modules/documents/public";
-import { ServerKeyring } from "../../packages/backend/src/modules/identity/public";
-import { checkDatabase } from "../../packages/backend/src/runtime/database";
+import { createDocuments } from "../../apps/api/src/modules/documents/public";
+import { ServerKeyring } from "../../apps/api/src/modules/identity/public";
+import { checkDatabase } from "../../apps/api/src/runtime/database";
 import { createDocument } from "../../packages/document-model/src/index";
 
 test("saturated database connections degrade readiness and recover after release", async () => {

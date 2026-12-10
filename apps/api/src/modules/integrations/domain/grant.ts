@@ -1,13 +1,6 @@
-export const grantScopes = [
-  "notebooks:read",
-  "notes:read",
-  "pages:read",
-  "notes:create",
-  "notes:append",
-  "notes:edit",
-  "notes:export",
-] as const;
-export type GrantScope = (typeof grantScopes)[number];
+import type { GrantScope } from "@caderno/api-contracts/grants";
+
+export type { GrantScope };
 
 export interface Principal {
   issuer: string;

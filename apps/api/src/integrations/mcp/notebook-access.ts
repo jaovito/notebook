@@ -1,4 +1,4 @@
-export type { NotebookAccess } from "@caderno/backend/integrations";
+export type { NotebookAccess } from "../../modules/integrations/public";
 
 export function result(data: Record<string, unknown>, isError = false) {
   return {

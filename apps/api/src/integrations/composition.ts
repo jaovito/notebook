@@ -1,11 +1,11 @@
-import type { Documents } from "@caderno/backend/documents";
-import type { ServerKeyring } from "@caderno/backend/identity";
+import type { SQL } from "bun";
+import type { Documents } from "../modules/documents/public";
+import type { ServerKeyring } from "../modules/identity/public";
 import {
   createGrantManagement,
   createNotebookServices,
   type ManagementActor,
-} from "@caderno/backend/integrations";
-import type { SQL } from "bun";
+} from "../modules/integrations/public";
 import { createGrantRoutes } from "./http/grant-routes";
 import { createNotebookMcp } from "./mcp/notebook-server";
 import type { ProbeConfig } from "./probe-auth";

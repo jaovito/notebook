@@ -1,6 +1,6 @@
-import { openDatabase } from "@caderno/backend/runtime/database";
 import { composeApi } from "./composition/api";
 import { apiSettings } from "./config/api-settings";
+import { openDatabase } from "./runtime/database";
 import { observeRequest } from "./telemetry";
 
 const settings = await apiSettings(Bun.env);

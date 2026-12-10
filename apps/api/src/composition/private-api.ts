@@ -1,16 +1,16 @@
-import { createDocuments } from "@caderno/backend/documents";
-import {
-  createIdentity,
-  expireAuthenticationData,
-  type ServerKeyring,
-} from "@caderno/backend/identity";
-import { collectExports } from "@caderno/backend/integrations";
 import { SQL } from "bun";
 import type { Hono } from "hono";
 import type { ApiSettings } from "../config/api-settings";
 import { createDocumentRoutes } from "../documents/routes";
 import { browserAuth } from "../identity/routes";
 import { grantRoutes, notebookMcp } from "../integrations/composition";
+import { createDocuments } from "../modules/documents/public";
+import {
+  createIdentity,
+  expireAuthenticationData,
+  type ServerKeyring,
+} from "../modules/identity/public";
+import { collectExports } from "../modules/integrations/public";
 
 export async function mountPrivateApi(
   app: Hono,

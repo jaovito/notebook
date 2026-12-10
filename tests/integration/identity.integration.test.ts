@@ -3,6 +3,10 @@ import { randomBytes } from "node:crypto";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
 import { browserAuth } from "../../apps/api/src/identity/routes";
 import {
+  createIdentity,
+  ServerKeyring,
+} from "../../apps/api/src/modules/identity/public";
+import {
   challengeBody,
   csrfBody,
   enrollmentBody,
@@ -10,10 +14,6 @@ import {
 } from "../../apps/api/tests/identity-responses";
 import { temporaryDatabase } from "../../apps/api/tests/temporary-database";
 import { testFactor } from "../../apps/api/tests/test-factor";
-import {
-  createIdentity,
-  ServerKeyring,
-} from "../../packages/backend/src/modules/identity/public";
 
 const origin = "https://notebook.test";
 const ownerLogin = "private-owner@example.test";

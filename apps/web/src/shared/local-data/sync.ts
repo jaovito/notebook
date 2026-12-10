@@ -1,12 +1,13 @@
+import type {
+  ChangeFeed,
+  DocumentRevision as RemoteVersion,
+} from "@caderno/api-contracts/documents";
 import { documentSchema, type NotebookDocument } from "@caderno/document-model";
 import { open, seal } from "./crypto";
 import { reconcile } from "./merge";
 import { db, type PendingRow, type RecordRow } from "./tables";
 
-export interface RemoteVersion {
-  document: NotebookDocument;
-  revision: number;
-}
+export type { RemoteVersion };
 export const changedHistoryMessage =
   "Sync paused because the server history changed. Keep this vault. Lock it, download its encrypted archive, and restore the archive in an empty browser profile to recover independent copies. For large vaults, use Details to export each editable copy.";
 
@@ -18,9 +19,7 @@ export interface SyncTransport {
     expected: number,
     document: NotebookDocument,
   ) => Promise<{ revision: number } | { conflict: RemoteVersion }>;
-  read: (
-    cursor: string,
-  ) => Promise<{ cursor: string; changes: RemoteVersion[]; hasMore?: boolean }>;
+  read: (cursor: string) => Promise<ChangeFeed>;
   upload: (id: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
   download: (id: string) => Promise<Uint8Array<ArrayBuffer>>;
 }

@@ -17,7 +17,7 @@
     "start:api": "bun apps/api/src/main.ts",
     "db:migrate": "bun apps/api/db/migrate.ts",
     "db:seed": "bun apps/api/db/seed.ts",
-    "typecheck": "bun --bun tsc --noEmit -p apps/web/tsconfig.json && bun --bun tsc --noEmit -p apps/web/tsconfig.test.json && bun --bun tsc --noEmit -p tsconfig.json && bun --bun tsc --noEmit -p packages/local-data/tsconfig.json && bun --bun tsc --noEmit -p apps/web/pwa/tsconfig.json && bun --bun tsc --noEmit -p tests/e2e",
+    "typecheck": "bun --bun tsc --noEmit -p apps/web/tsconfig.json && bun --bun tsc --noEmit -p apps/web/tsconfig.test.json && bun --bun tsc --noEmit -p tsconfig.json && bun --bun tsc --noEmit -p apps/web/pwa/tsconfig.json && bun --bun tsc --noEmit -p tests/e2e",
     "check:boundaries": "bun tooling/architecture/check.ts",
     "design:sync": "bun tooling/design/tokens.ts sync",
     "check:design": "bun tooling/design/tokens.ts check",

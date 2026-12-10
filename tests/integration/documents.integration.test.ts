@@ -5,14 +5,23 @@ import { migrationUrl, requireLocalFixtureDatabase } from "../../apps/api/db/con
 import { migrate } from "../../apps/api/db/migrate";
 import { appRolePassword } from "../../apps/api/src/config/environment";
 import { createDocumentRoutes } from "../../apps/api/src/documents/routes";
-import { PdfAssets } from "../../packages/backend/src/modules/documents/adapters/assets";
-import { PreviewJobs } from "../../packages/backend/src/modules/documents/adapters/jobs";
-import { Records } from "../../packages/backend/src/modules/documents/adapters/records";
+import { PdfAssets } from "../../apps/api/src/modules/documents/adapters/assets";
+import { PreviewJobs } from "../../apps/api/src/modules/documents/adapters/jobs";
+import { Records } from "../../apps/api/src/modules/documents/adapters/records";
 import {
   createDocuments,
   type Documents,
-} from "../../packages/backend/src/modules/documents/public";
-import { ServerKeyring } from "../../packages/backend/src/modules/identity/public";
+} from "../../apps/api/src/modules/documents/public";
+import { ServerKeyring } from "../../apps/api/src/modules/identity/public";
+import {
+  batchResponse,
+  changeFeed,
+  committedRevision,
+  documentHistory,
+  mutationConflict,
+  queueStatus,
+  syncTimeline,
+} from "../../packages/api-contracts/src/documents";
 import { createDocument } from "../../packages/document-model/src/index";
 import { samplePdf } from "./document-fixture";
 
@@ -158,7 +167,25 @@ async function checkAssets(
       },
       body: JSON.stringify(operation),
     });
-  expect((await post()).status).toBe(200);
+
+  const committed = await post();
+  expect(committed.status).toBe(200);
+  expect(committedRevision.parse(await committed.json()).revision).toBe(1);
+  const competing = await router.request("/sync/operations", {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+      "X-Sync-Timeline": timeline,
+    },
+    body: JSON.stringify({ ...operation, operationId: crypto.randomUUID() }),
+  });
+  expect(competing.status).toBe(409);
+  expect(mutationConflict.parse(await competing.json())).toEqual({
+    revision: 1,
+    document: doc,
+  });
+
   const route = `/documents/${doc.id}/pages/${first.id}/preview?revision=1`;
   expect((await router.request(route, { headers })).status).toBe(202);
   await jobs.dispatch();
@@ -224,7 +251,24 @@ async function checkBatch(db: SQL, docs: Documents, owner: string) {
 
   const result = await push();
   expect(result.status).toBe(200);
-  expect(await (await push()).json()).toEqual(await result.json());
+  const accepted = batchResponse.parse(await result.json());
+  expect(accepted.results.length).toBe(operations.length);
+  expect(await (await push()).json()).toEqual(accepted);
+
+  const info = await app.request("/sync/timeline");
+  expect(syncTimeline.parse(await info.json())).toEqual({ ownerId: owner, timeline });
+
+  const feed = await app.request("/sync/changes", {
+    headers: { "X-Sync-Timeline": timeline },
+  });
+  expect(changeFeed.parse(await feed.json()).changes.length).toBeGreaterThan(0);
+
+  const history = await app.request(`/documents/${operations[0]?.document.id}/revisions`);
+  const { revisions } = documentHistory.parse(await history.json());
+  expect(revisions[0]?.source).toBe("owner");
+
+  const status = await app.request("/operations/status");
+  expect(queueStatus.parse(await status.json()).lastSuccessfulRenderAt).not.toBeNull();
   const page = await docs.changes(owner, initial.cursor);
   expect(page.changes).toHaveLength(16);
   await db`UPDATE documents.revisions SET created_at=now()-interval '120 days' WHERE owner_id=${owner}`;

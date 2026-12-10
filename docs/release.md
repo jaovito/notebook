@@ -16,6 +16,8 @@ CREATE DATABASE notebook OWNER notebook_migrate;
 
 Set distinct random passwords at the prompts. Place the migration login URL in `MIGRATION_DATABASE_URL` in a private migration environment file. Place the application login URL in `DATABASE_URL` in a separate runtime environment file. Use TLS with certificate verification for a remote database. Set `NOTEBOOK_LISTEN_DATABASE_URL` to a direct connection using the runtime role if normal queries use a transaction pooler.
 
+For path-filtered deployments, watch `apps/api/**` for the API and `apps/web/**` for the PWA. Both services also consume `packages/api-contracts/**`, `packages/document-model/**`, and the root manifests and lockfile.
+
 Build the `runtime` and `web` targets for the host architecture from the same verified commit. Record the registry digests and previous release manifest. Keep private environment files and key material outside the checkout. Export the following variables on the deployment host.
 
 | Variable | Value |

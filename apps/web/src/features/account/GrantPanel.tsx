@@ -1,49 +1,25 @@
 import {
-  type AccountSession,
-  accountSession,
-  api,
-  authRequest,
-  objectValue,
-  stringValue,
-} from "@shared/transport";
+  type GrantRequest,
+  grantCreated,
+  grantOverview,
+  grantReauthRequired,
+  grantRequest,
+} from "@caderno/api-contracts/grants";
+import { type AccountSession, api, auth } from "@shared/transport";
 import { type FormEvent, useState } from "react";
 
-function strings(value: unknown) {
-  if (!Array.isArray(value)) {
-    throw new Error("Invalid permission list.");
-  }
-  return value.map(stringValue);
-}
-function rows(value: unknown) {
-  if (!Array.isArray(value)) {
-    throw new Error("Invalid grant information.");
-  }
-  return value.map(objectValue);
-}
 async function overview() {
   const res = await api("integrations/grants");
   if (!res.ok) {
     throw new Error("Could not load integration access.");
   }
-  const data = objectValue(await res.json());
-  return {
-    available: data.available === true,
-    issuer: data.issuer,
-    clientId: data.clientId,
-    scopes: strings(data.scopes),
-    notebooks: rows(data.notebooks).map((row) => ({
-      id: stringValue(row.id),
-      name: stringValue(row.name),
-    })),
-    grants: rows(data.grants).map((row) => ({
-      id: stringValue(row.id),
-      subject: stringValue(row.subject),
-      scopes: strings(row.scopes),
-      notebookIds: strings(row.notebookIds),
-      revoked: !!row.revokedAt,
-    })),
-  };
+  const result = grantOverview.safeParse(await res.json());
+  if (!result.success) {
+    throw new Error("Invalid grant information.");
+  }
+  return result.data;
 }
+
 export function GrantPanel({
   session,
   connected,
@@ -67,13 +43,13 @@ export function GrantPanel({
       setBusy(false);
     }
   }
-  async function update(suffix: string, body: unknown) {
+  async function update(suffix: string, body?: GrantRequest) {
     const res = await api(`integrations/grants${suffix}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body ?? {}),
     });
-    if (res.status === 403 && objectValue(await res.json()).error === "reauth_required") {
+    if (res.status === 403 && grantReauthRequired.safeParse(await res.json()).success) {
       setNeedsAuth(true);
       throw new Error("Verify your identity, then repeat the requested change.");
     }
@@ -81,6 +57,9 @@ export function GrantPanel({
       throw new Error(
         "Access could not be changed. Check the account and selected permissions.",
       );
+    }
+    if (body && !grantCreated.safeParse(await res.json()).success) {
+      throw new Error("Invalid grant information.");
     }
     setData(await overview());
   }
@@ -93,18 +72,29 @@ export function GrantPanel({
       setMessage("Select at least one notebook and permission.");
       return;
     }
-    void act(() => update("", { subject: fields.get("subject"), notebookIds, scopes }));
+    const request = grantRequest.safeParse({
+      subject: fields.get("subject"),
+      notebookIds,
+      scopes,
+    });
+    if (!request.success) {
+      setMessage("Check the account and selected permissions.");
+      return;
+    }
+    void act(() => update("", request.data));
   }
   function reauthenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     void act(async () => {
-      const response = await authRequest(
-        "reauth",
-        { password: fields.get("password"), code: fields.get("code") },
+      const response = await auth.reauthenticate(
+        {
+          password: String(fields.get("password") ?? ""),
+          code: String(fields.get("code") ?? ""),
+        },
         session.csrfToken,
       );
-      connected(accountSession(response));
+      connected(response);
       setNeedsAuth(false);
       setMessage("Identity verified.");
     });
@@ -164,14 +154,14 @@ export function GrantPanel({
                   .map((id) => data.notebooks.find((n) => n.id === id)?.name ?? id)
                   .join(", ")}
               </p>
-              {grant.revoked ? (
+              {grant.revokedAt ? (
                 <span>Revoked</span>
               ) : (
                 <button
                   type="button"
                   disabled={busy || needsAuth}
                   onClick={() =>
-                    void act(() => update(`/${encodeURIComponent(grant.id)}/revoke`, {}))
+                    void act(() => update(`/${encodeURIComponent(grant.id)}/revoke`))
                   }
                 >
                   Revoke access

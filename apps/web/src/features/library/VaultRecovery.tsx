@@ -1,4 +1,4 @@
-import { exportRecoveryArchive, restoreRecoveryArchive } from "@caderno/local-data";
+import { exportRecoveryArchive, restoreRecoveryArchive } from "@shared/local-data";
 import { type FormEvent, useState } from "react";
 
 interface Props {

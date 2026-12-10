@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { type KeyringConfig, ServerKeyring } from "@caderno/backend/identity";
+import { type KeyringConfig, ServerKeyring } from "../modules/identity/public";
 
 export async function readKeyringFile(path: string): Promise<KeyringConfig> {
   try {

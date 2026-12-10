@@ -1,7 +1,19 @@
-import type { Documents } from "@caderno/backend/documents";
+import {
+  type BatchResponse,
+  batchRequest,
+  type ChangeFeed,
+  type CommittedRevision,
+  changeCursor,
+  type DocumentRevision,
+  documentIdentifier,
+  type MutationConflict,
+  revisionQuery,
+  type SyncTimeline,
+  syncOperation,
+} from "@caderno/api-contracts/documents";
 import { bodyLimit } from "hono/body-limit";
+import type { Documents } from "../modules/documents/public";
 import type { DocumentRouter } from "./router";
-import { identifier, operation, operationBatch, revision, validCursor } from "./schemas";
 
 export function registerSyncRoutes(
   app: DocumentRouter,
@@ -11,10 +23,13 @@ export function registerSyncRoutes(
   >,
 ) {
   app.get("/sync/timeline", async (c) =>
-    c.json({ ownerId: c.get("owner"), timeline: await documents.timeline() }),
+    c.json({
+      ownerId: c.get("owner"),
+      timeline: await documents.timeline(),
+    } satisfies SyncTimeline),
   );
   app.use("/sync/*", async (c, next) => {
-    const expected = identifier.safeParse(c.req.header("X-Sync-Timeline")).data;
+    const expected = documentIdentifier.safeParse(c.req.header("X-Sync-Timeline")).data;
     if (!expected) {
       return c.json({ error: "timeline_required" }, 428);
     }
@@ -22,23 +37,31 @@ export function registerSyncRoutes(
     await next();
   });
   app.get("/sync/bases/:id", async (c) => {
-    const id = identifier.safeParse(c.req.param("id")).data;
-    const at = revision(c.req.query("revision"));
+    const id = documentIdentifier.safeParse(c.req.param("id")).data;
+    const at = revisionQuery.safeParse(c.req.query("revision")).data;
     if (!id || !at) {
       return c.json({ error: "invalid_request" }, 400);
     }
     const record = await documents.syncBase(c.get("owner"), id, at, c.get("timeline"));
-    return record ? c.json(record) : c.json({ error: "not_found" }, 404);
+    return record
+      ? c.json(record satisfies DocumentRevision)
+      : c.json({ error: "not_found" }, 404);
   });
   app.get("/sync/changes", async (c) => {
     const cursor = c.req.query("after") ?? "0";
-    if (!validCursor(cursor)) {
+    if (!changeCursor.safeParse(cursor).success) {
       return c.json({ error: "invalid_cursor" }, 400);
     }
-    return c.json(await documents.syncChanges(c.get("owner"), cursor, c.get("timeline")));
+    return c.json(
+      (await documents.syncChanges(
+        c.get("owner"),
+        cursor,
+        c.get("timeline"),
+      )) satisfies ChangeFeed,
+    );
   });
   app.post("/sync/operations", bodyLimit({ maxSize: 8 * 1024 * 1024 }), async (c) => {
-    const parsed = operation.safeParse(await c.req.json().catch(() => null));
+    const parsed = syncOperation.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) {
       return c.json({ error: "invalid_operation" }, 400);
     }
@@ -49,19 +72,22 @@ export function registerSyncRoutes(
     );
     switch (result.outcome) {
       case "committed":
-        return c.json({ revision: result.revision });
+        return c.json({ revision: result.revision } satisfies CommittedRevision);
       case "conflict":
-        return c.json(result.current ?? { document: null, revision: 0 }, 409);
+        return c.json(
+          (result.current ?? { document: null, revision: 0 }) satisfies MutationConflict,
+          409,
+        );
       case "invalid_asset":
         return c.json({ error: result.outcome }, 422);
       case "forbidden":
         return c.json({ error: result.outcome }, 403);
       default:
-        return c.json({ error: result.outcome }, 409);
+        return c.json({ error: result.outcome } satisfies MutationConflict, 409);
     }
   });
   app.post("/sync/batch", bodyLimit({ maxSize: 8 * 1024 * 1024 }), async (c) => {
-    const parsed = operationBatch.safeParse(await c.req.json().catch(() => null));
+    const parsed = batchRequest.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) {
       return c.json({ error: "invalid_batch" }, 400);
     }
@@ -70,6 +96,6 @@ export function registerSyncRoutes(
       parsed.data.operations,
       c.get("timeline"),
     );
-    return c.json({ results });
+    return c.json({ results } satisfies BatchResponse);
   });
 }

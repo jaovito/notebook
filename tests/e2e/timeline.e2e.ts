@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { readArchive } from "../../packages/local-data/src/recovery-format";
+import { readArchive } from "../../apps/web/src/shared/local-data/recovery-format";
 import { phrase, signIn, sync, unlock } from "./support/browser-vault";
 import { download } from "./support/download";
 import { isolatedSyncServer } from "./support/sync-server";
