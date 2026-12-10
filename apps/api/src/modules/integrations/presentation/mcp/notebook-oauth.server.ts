@@ -150,11 +150,12 @@ function interactionPage(response: ServerResponse, message: string, status = 200
     "Content-Security-Policy":
       "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     "Content-Type": "text/html; charset=utf-8",
-    "Referrer-Policy": "no-referrer",
+    // A same-origin form POST needs its Origin header for the consent check.
+    "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
   });
   response.end(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Notebook to ChatGPT</title><main><h1>Connect Notebook to ChatGPT</h1><p>${message}</p><p><a href="/" target="_blank" rel="noopener">Open Notebook</a></p><form method="post"><button type="submit">Authorize ChatGPT</button></form></main></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Notebook to ChatGPT</title><main><h1>Connect Notebook to ChatGPT</h1><p>${message}</p><p><a href="/" target="_blank" rel="noopener noreferrer">Open Notebook</a></p><form method="post"><button type="submit">Authorize ChatGPT</button></form></main></html>`,
   );
 }
 
