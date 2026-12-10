@@ -80,7 +80,9 @@ function setPreference(key: string, value: string) {
 
 function currentTool(): Tool {
   const saved = readPreference("notebook.editor.tool");
-  return saved === "eraser" || saved === "highlighter" ? saved : "pen";
+  return saved === "eraser" || saved === "highlighter" || saved === "shapes"
+    ? saved
+    : "pen";
 }
 
 export function EditorPage(props: EditorProps) {
@@ -226,9 +228,13 @@ function PageWorkspace({
       live: live.current,
       tool: () => selectedTool.current,
       penColor: () => activeSettings.current.penColor,
+      penWidth: () => activeSettings.current.penWidth,
+      eraserRadius: () => activeSettings.current.eraserWidth / 2,
+      shape: () => activeSettings.current.shape,
       smoothing: () => activeSettings.current.smoothing,
       eraserMode: () => activeSettings.current.eraserMode,
-      previewErase: (points) => committedInk.current?.previewErase(points),
+      previewErase: (points, radius) =>
+        committedInk.current?.previewErase(points, radius),
       endErasePreview: () => committedInk.current?.endErasePreview(),
       resolutionChanged: (resolution) => {
         if (ink.current) {
@@ -268,6 +274,12 @@ function PageWorkspace({
       committedInk.current = null;
     };
   }, [pageSize, finishDraft]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Tool and mode changes may wrap toolbar rows.
+  useLayoutEffect(() => {
+    // Measure before the next ResizeObserver notification.
+    surface.current?.refreshLayout();
+  }, [mode, tool]);
 
   useEffect(() => {
     if (!showDiagnostics) {
@@ -377,6 +389,7 @@ function PageWorkspace({
           finishDraft(true);
           onClose();
         }}
+        onCorrectShape={correctShape}
         onExportPng={exportImage}
         onExportPdf={onExportPdf}
         pages={
@@ -411,7 +424,7 @@ function PageWorkspace({
 
       <div className="nb-toolstrip">
         <fieldset className="nb-tools" aria-label="Writing tools">
-          {(["pen", "highlighter", "eraser"] as const).map((value) => (
+          {(["pen", "highlighter", "eraser", "shapes"] as const).map((value) => (
             <button
               type="button"
               key={value}
@@ -461,7 +474,6 @@ function PageWorkspace({
           <InkControls
             tool={tool}
             settings={inkSettings}
-            correctShape={correctShape}
             onChange={(settings) => {
               activeSettings.current = settings;
               setInkSettings(settings);

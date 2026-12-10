@@ -42,7 +42,7 @@ export class InkLayer {
     this.strokes = next;
   }
 
-  previewErase(points: readonly Position[]) {
+  previewErase(points: readonly Position[], radius = eraserRadius) {
     const first = points[0];
     if (!first) {
       return;
@@ -53,11 +53,11 @@ export class InkLayer {
     context.globalAlpha = 1;
     context.fillStyle = "#000";
     context.strokeStyle = "#000";
-    context.lineWidth = eraserRadius * 2;
+    context.lineWidth = radius * 2;
     context.lineCap = "round";
     context.lineJoin = "round";
     context.beginPath();
-    context.arc(first.x, first.y, eraserRadius, 0, Math.PI * 2);
+    context.arc(first.x, first.y, radius, 0, Math.PI * 2);
     context.fill();
     if (points.length > 1) {
       context.beginPath();

@@ -11,6 +11,7 @@ interface Props {
   saveStatus: string;
   editingText: boolean;
   onClose: () => void;
+  onCorrectShape: () => void;
   onExportPng: () => void;
   onExportPdf: (() => void) | undefined;
   pages: Panel | undefined;
@@ -24,6 +25,7 @@ export function EditorHeader({
   saveStatus,
   editingText,
   onClose,
+  onCorrectShape,
   onExportPng,
   onExportPdf,
   pages,
@@ -66,6 +68,9 @@ export function EditorHeader({
           <Icon name="inspector" />
         </button>
       )}
+      <button type="button" title="Correct the last pen stroke" onClick={onCorrectShape}>
+        Correct shape
+      </button>
       {onExportPdf && (
         <button type="button" onClick={onExportPdf}>
           Export PDF

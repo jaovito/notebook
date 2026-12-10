@@ -123,11 +123,7 @@ function inkBounds(stroke: InkStroke): Bounds {
     maxWidth = Math.max(maxWidth, strokeWidthAt(stroke, point));
   }
   // The stabilization filter stays inside the bounding box of the raw samples.
-  const box = bounds(
-    { x: left, y: top },
-    { x: right, y: bottom },
-    eraserRadius + maxWidth / 2,
-  );
+  const box = bounds({ x: left, y: top }, { x: right, y: bottom }, maxWidth / 2);
   strokeBounds.set(stroke, box);
   return box;
 }
@@ -201,14 +197,19 @@ function covers(sweep: Sweep, a: Position, b: Position, clearance: number) {
   );
 }
 
-function alreadyErased(a: Position, b: Position, previous: readonly Erasure[]) {
+function alreadyErased(
+  a: Position,
+  b: Position,
+  previous: readonly Erasure[],
+  radius: number,
+) {
   return previous.some((mask) =>
     mask.points.some((point, i) =>
       covers(
         segment(mask.points[i - 1] ?? point, point, i),
         a,
         b,
-        mask.radius - eraserRadius + 1e-8,
+        mask.radius - radius + 1e-8,
       ),
     ),
   );
@@ -231,6 +232,7 @@ function mergeRanges(ranges: Range[]) {
 function maskPaths(
   contacts: Map<number, Contact>,
   previous: readonly Erasure[],
+  radius: number,
 ): Erasure[] {
   const paths: Erasure[] = [];
   for (const { sweep, ranges } of [...contacts.values()].sort(
@@ -239,7 +241,7 @@ function maskPaths(
     for (const [from, to] of mergeRanges(ranges)) {
       const a = at(sweep, from);
       const b = at(sweep, to);
-      if (alreadyErased(a, b, previous)) {
+      if (alreadyErased(a, b, previous, radius)) {
         continue;
       }
       const latest = paths.at(-1);
@@ -247,7 +249,7 @@ function maskPaths(
       if (latest && tip && same(tip, a)) {
         extend(latest.points, b);
       } else {
-        paths.push({ radius: eraserRadius, points: same(a, b) ? [a] : [a, b] });
+        paths.push({ radius, points: same(a, b) ? [a] : [a, b] });
       }
     }
   }
@@ -269,8 +271,9 @@ function strokeContact(
   halfWidth: number,
   path: SweepTree,
   contacts: Map<number, Contact>,
+  eraser: number,
 ) {
-  const radius = eraserRadius + halfWidth;
+  const radius = eraser + halfWidth;
   const area = bounds(a, b, radius);
   let covered = false;
 
@@ -281,7 +284,7 @@ function strokeContact(
       if (range) {
         recordContact(contacts, sweep, range);
       }
-      covered ||= covers(sweep, a, b, eraserRadius - halfWidth);
+      covered ||= covers(sweep, a, b, eraser - halfWidth);
     }
   });
   return covered;
@@ -291,8 +294,15 @@ export function eraseStroke(
   source: InkStroke,
   path: SweepTree,
   mode: EraserMode,
+  radius = eraserRadius,
 ): InkStroke | null | undefined {
-  if (!overlaps(path.bounds, inkBounds(source))) {
+  const ink = inkBounds(source);
+  const area = bounds(
+    { x: ink.left, y: ink.top },
+    { x: ink.right, y: ink.bottom },
+    radius,
+  );
+  if (!overlaps(path.bounds, area)) {
     return;
   }
   const stroke = renderedStroke(source);
@@ -307,6 +317,7 @@ export function eraseStroke(
     strokeWidthAt(stroke, first) / 2,
     path,
     contacts,
+    radius,
   );
 
   let previous = first;
@@ -318,12 +329,19 @@ export function eraseStroke(
     const halfWidth =
       (strokeWidthAt(stroke, previous) + strokeWidthAt(stroke, current)) / 4;
 
-    const segmentCovered = strokeContact(previous, current, halfWidth, path, contacts);
+    const segmentCovered = strokeContact(
+      previous,
+      current,
+      halfWidth,
+      path,
+      contacts,
+      radius,
+    );
     covered &&= segmentCovered;
     previous = current;
   }
   const existing = source.erasures ?? [];
-  const hits = maskPaths(contacts, existing);
+  const hits = maskPaths(contacts, existing, radius);
   if (!hits.length) {
     return;
   }

@@ -1,7 +1,7 @@
 import { renderedStroke } from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage, TextBlock } from "@shared/notebook";
 import type { Position } from "./geometry";
-import { type EraserMode, eraserPath, eraseStroke } from "./partial-eraser";
+import { type EraserMode, eraserPath, eraserRadius, eraseStroke } from "./partial-eraser";
 
 import { recognizeShape, shapePoints } from "./shapes";
 
@@ -90,6 +90,7 @@ export function eraseAt(
   strokes: readonly InkStroke[],
   points: readonly Position[],
   mode: EraserMode = "stroke",
+  radius = eraserRadius,
 ): Edit | undefined {
   const path = eraserPath(points);
   if (!path) {
@@ -97,7 +98,7 @@ export function eraseAt(
   }
   const removed: ErasedStroke[] = [];
   for (const [index, value] of strokes.entries()) {
-    const remaining = eraseStroke(value, path, mode);
+    const remaining = eraseStroke(value, path, mode, radius);
     if (remaining !== undefined) {
       removed.push({ index, value, remaining });
     }

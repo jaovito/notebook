@@ -1,6 +1,7 @@
 import { defaultPenColor } from "@shared/notebook";
 import { useId } from "react";
 import type { EraserMode } from "./edits";
+import { type ShapeKind, shapeOptions } from "./shape-tool";
 import type { Tool } from "./surface";
 
 // These are document colors from the Open Design pen palette.
@@ -19,14 +20,32 @@ const smoothingLevels = [
   { name: "Strong", value: 1 },
 ] as const;
 
+const penWidths = [1.8, 3, 4.6, 6.5] as const;
+const eraserWidths = [10, 18, 30, 44] as const;
+const eraserDots = [8, 12, 16, 20] as const;
+const sizeNames = ["Fine", "Medium", "Broad", "Extra broad"] as const;
+const eraserNames = ["Small", "Medium", "Large", "Extra large"] as const;
+const shapeLabels: Record<ShapeKind, string> = {
+  square: "Square",
+  arrow: "Arrow",
+  triangle: "Triangle",
+  circle: "Circle",
+};
+
 interface InkSettings {
   penColor: string;
+  penWidth: number;
+  eraserWidth: number;
+  shape: ShapeKind;
   smoothing: number;
   eraserMode: EraserMode;
 }
 
 const defaults: InkSettings = {
   penColor: defaultPenColor,
+  penWidth: penWidths[1],
+  eraserWidth: eraserWidths[1],
+  shape: "square",
   smoothing: 0.5,
   eraserMode: "partial",
 };
@@ -41,6 +60,12 @@ export function readInkSettings(raw: string | null): InkSettings {
       penColor:
         penColors.find((color) => color.value === stored?.penColor)?.value ??
         defaults.penColor,
+      penWidth:
+        penWidths.find((width) => width === stored?.penWidth) ?? defaults.penWidth,
+      eraserWidth:
+        eraserWidths.find((width) => width === stored?.eraserWidth) ??
+        defaults.eraserWidth,
+      shape: shapeOptions.find((kind) => kind === stored?.shape) ?? defaults.shape,
       smoothing:
         smoothingLevels.find((level) => level.value === stored?.smoothing)?.value ??
         defaults.smoothing,
@@ -55,25 +80,88 @@ interface Props {
   tool: Tool;
   settings: InkSettings;
   onChange: (settings: InkSettings) => void;
-  correctShape: () => void;
 }
 
-export function InkControls({ tool, settings, onChange, correctShape }: Props) {
+function SizeOptions({
+  eraser,
+  value,
+  choose,
+}: {
+  eraser: boolean;
+  value: number;
+  choose: (size: number) => void;
+}) {
+  const widths = eraser ? eraserWidths : penWidths;
+  const names = eraser ? eraserNames : sizeNames;
+  const label = eraser ? "Eraser size" : "Pen size";
+  return (
+    <fieldset className="nb-size-options" aria-label={label}>
+      <span aria-hidden="true">{label}</span>
+      {widths.map((width, index) => {
+        const size = eraser ? eraserDots[index] : 3 + width * 2;
+        return (
+          <button
+            key={width}
+            type="button"
+            aria-label={names[index]}
+            title={names[index]}
+            aria-pressed={width === value}
+            onClick={() => choose(width)}
+          >
+            <span
+              className={eraser ? "nb-size-ring" : "nb-size-dot"}
+              style={{ width: size, height: size }}
+            />
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function ShapeOptions({ settings, onChange }: Pick<Props, "settings" | "onChange">) {
+  return (
+    <fieldset className="nb-eraser-modes" aria-label="Shape">
+      {shapeOptions.map((shape) => (
+        <button
+          key={shape}
+          type="button"
+          aria-pressed={settings.shape === shape}
+          onClick={() => onChange({ ...settings, shape })}
+        >
+          {shapeLabels[shape]}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+export function InkControls({ tool, settings, onChange }: Props) {
   const labelId = useId();
+  if (tool === "shapes") {
+    return <ShapeOptions settings={settings} onChange={onChange} />;
+  }
   if (tool === "eraser") {
     return (
-      <fieldset className="nb-eraser-modes" aria-label="Eraser mode">
-        {(["partial", "stroke"] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={mode === settings.eraserMode}
-            onClick={() => onChange({ ...settings, eraserMode: mode })}
-          >
-            {mode === "partial" ? "Partial" : "Whole stroke"}
-          </button>
-        ))}
-      </fieldset>
+      <div className="nb-ink-controls">
+        <SizeOptions
+          eraser
+          value={settings.eraserWidth}
+          choose={(eraserWidth) => onChange({ ...settings, eraserWidth })}
+        />
+        <fieldset className="nb-eraser-modes" aria-label="Eraser mode">
+          {(["partial", "stroke"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={mode === settings.eraserMode}
+              onClick={() => onChange({ ...settings, eraserMode: mode })}
+            >
+              {mode === "partial" ? "Partial" : "Whole stroke"}
+            </button>
+          ))}
+        </fieldset>
+      </div>
     );
   }
   return (
@@ -102,6 +190,13 @@ export function InkControls({ tool, settings, onChange, correctShape }: Props) {
           ))}
         </fieldset>
       )}
+      {tool === "pen" && (
+        <SizeOptions
+          eraser={false}
+          value={settings.penWidth}
+          choose={(penWidth) => onChange({ ...settings, penWidth })}
+        />
+      )}
       <label className="nb-smoothing">
         Smoothing
         <select
@@ -117,11 +212,6 @@ export function InkControls({ tool, settings, onChange, correctShape }: Props) {
           ))}
         </select>
       </label>
-      {tool === "pen" && (
-        <button type="button" title="Correct the last pen stroke" onClick={correctShape}>
-          Correct shape
-        </button>
-      )}
     </div>
   );
 }

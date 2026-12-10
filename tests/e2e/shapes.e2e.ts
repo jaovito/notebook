@@ -263,6 +263,129 @@ test.describe("shape correction on a touch screen", () => {
   });
 });
 
+test("Shapes places all four outlines and previews rotation and resizing before lift", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.getByRole("button", { name: "Shapes", exact: true }).click();
+
+  for (const [name, edge] of [
+    ["Square", [371, 350]],
+    ["Triangle", [400, 350]],
+    ["Circle", [400, 350]],
+  ] satisfies [string, Point][]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await sendPoints(
+      ink,
+      [
+        [300, 350],
+        [400, 350],
+      ],
+      "pointerdown",
+    );
+    await expect.poll(() => hasInk(live, [edge])).toEqual([true]);
+    await expect(ink).toHaveAttribute("data-stroke-count", "0");
+    await sendPoints(ink, [[400, 350]], "pointerup");
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => hasInk(ink, [edge])).toEqual([true]);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+  }
+
+  await page.getByRole("button", { name: "Arrow", exact: true }).click();
+  await sendPoints(
+    ink,
+    [
+      [300, 350],
+      [400, 350],
+    ],
+    "pointerdown",
+  );
+  await expect.poll(() => hasInk(live, [[400, 350]])).toEqual([true]);
+  await sendPoints(ink, [[300, 490]], "pointermove");
+  await expect
+    .poll(() =>
+      hasInk(live, [
+        [300, 490],
+        [400, 350],
+      ]),
+    )
+    .toEqual([true, false]);
+  await sendPoints(ink, [[300, 490]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect.poll(() => hasInk(ink, [[300, 490]])).toEqual([true]);
+});
+
+test("pen and eraser sizes change the painted width and swept area", async ({ page }) => {
+  const ink = page.getByTestId("ink-canvas");
+  const pen = page.getByRole("group", { name: "Pen size" });
+  await pen.getByRole("button", { name: "Fine", exact: true }).click();
+  await sendPoints(
+    ink,
+    [
+      [150, 205],
+      [320, 205],
+    ],
+    "pointerdown",
+  );
+  await sendPoints(ink, [[320, 205]], "pointerup");
+  await pen.getByRole("button", { name: "Extra broad", exact: true }).click();
+  await sendPoints(
+    ink,
+    [
+      [150, 255],
+      [320, 255],
+    ],
+    "pointerdown",
+  );
+  await sendPoints(ink, [[320, 255]], "pointerup");
+  await expect
+    .poll(() =>
+      hasInk(
+        ink,
+        [
+          [235, 207],
+          [235, 257],
+        ],
+        0,
+      ),
+    )
+    .toEqual([false, true]);
+
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  const eraser = page.getByRole("group", { name: "Eraser size" });
+  await eraser.getByRole("button", { name: "Small", exact: true }).click();
+  await sendPoints(ink, [[200, 255]], "pointerdown");
+  await sendPoints(ink, [[200, 255]], "pointerup");
+  await expect
+    .poll(() =>
+      hasInk(
+        ink,
+        [
+          [200, 255],
+          [215, 255],
+        ],
+        0,
+      ),
+    )
+    .toEqual([false, true]);
+  await eraser.getByRole("button", { name: "Extra large", exact: true }).click();
+  await sendPoints(ink, [[200, 255]], "pointerdown");
+  await sendPoints(ink, [[200, 255]], "pointerup");
+  await expect
+    .poll(() =>
+      hasInk(
+        ink,
+        [
+          [200, 255],
+          [215, 255],
+        ],
+        0,
+      ),
+    )
+    .toEqual([false, false]);
+});
+
 test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
   page,
 }) => {
@@ -357,8 +480,10 @@ test("a toolbar height change at tablet width keeps the page zoom and position",
   }
   const toolbar = page.locator(".nb-toolstrip");
   const originalHeight = await toolbar.evaluate((element) => element.clientHeight);
-  await page.getByRole("button", { name: "Eraser", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Whole stroke" })).toBeVisible();
+  await page.getByRole("button", { name: "Highlighter", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Highlighter", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => toolbar.evaluate((element) => element.clientHeight))
     .toBeLessThan(originalHeight);

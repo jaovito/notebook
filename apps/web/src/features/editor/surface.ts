@@ -12,7 +12,7 @@ import {
   type InkStroke,
   type NotebookPage,
 } from "@shared/notebook";
-import { type Edit, type EraserMode, eraseAt, eraserRadius } from "./edits";
+import { type Edit, type EraserMode, eraseAt } from "./edits";
 import {
   bounded,
   fitView,
@@ -26,8 +26,9 @@ import {
 } from "./geometry";
 import { inkResolution, prepareCanvas } from "./paint";
 import { ShapeGesture } from "./shape-gesture";
+import { placeShape, type ShapeKind } from "./shape-tool";
 
-export type Tool = "pen" | "highlighter" | "eraser";
+export type Tool = "pen" | "highlighter" | "eraser" | "shapes";
 export type Mode = "write" | "navigate" | "text";
 
 export function confirmedSamples(event: PointerEvent): PointerEvent[] {
@@ -66,10 +67,13 @@ interface SurfaceOptions {
   live: HTMLCanvasElement;
   tool: () => Tool;
   penColor: () => string;
+  penWidth: () => number;
+  shape: () => ShapeKind;
+  eraserRadius: () => number;
   smoothing: () => number;
   eraserMode: () => EraserMode;
   resolutionChanged: (resolution: number) => void;
-  previewErase: (points: readonly Position[]) => void;
+  previewErase: (points: readonly Position[], radius: number) => void;
   endErasePreview: () => void;
   palette: () => { paperInk: string | undefined; accent: string };
   mode: () => Mode;
@@ -85,6 +89,8 @@ interface ActiveStroke {
   stroke: InkStroke;
   preview: InkStroke;
   shapeGesture?: ShapeGesture;
+  placement?: { kind: ShapeKind; center: Position };
+  eraserRadius: number;
   eraserMode: EraserMode;
   tool: Tool;
   startTime: number;
@@ -138,30 +144,36 @@ export class InkSurface {
       passive,
     );
 
-    this.observer = new ResizeObserver(() => {
-      const rect = stage.getBoundingClientRect();
-      if (rect.width === this.rect.width && rect.height === this.rect.height) {
-        return;
-      }
-      this.interrupt();
-      const oldRect = this.rect;
-      this.rect = rect;
-      this.view =
-        rect.width === oldRect.width
-          ? frameView(
-              {
-                ...this.view,
-                x: this.view.x + oldRect.left - rect.left,
-                y: this.view.y + oldRect.top - rect.top,
-              },
-              rect,
-            )
-          : fitView(rect, this.view.quarterTurns, options.size);
-
-      this.showView(true);
-    });
-
+    this.observer = new ResizeObserver(() => this.refreshLayout());
     this.observer.observe(stage);
+    this.showView(true);
+  }
+
+  refreshLayout() {
+    const rect = this.options.stage.getBoundingClientRect();
+    const previous = this.rect;
+    if (
+      rect.width === previous.width &&
+      rect.height === previous.height &&
+      rect.left === previous.left &&
+      rect.top === previous.top
+    ) {
+      return;
+    }
+    this.interrupt();
+    this.rect = rect;
+    this.view =
+      rect.width === previous.width
+        ? frameView(
+            {
+              ...this.view,
+              x: this.view.x + previous.left - rect.left,
+              y: this.view.y + previous.top - rect.top,
+            },
+            rect,
+          )
+        : fitView(rect, this.view.quarterTurns, this.options.size);
+
     this.showView(true);
   }
 
@@ -299,21 +311,21 @@ export class InkSurface {
     event.preventDefault();
     this.contacts.clear();
     this.stats.penContacts++;
-    this.startStroke(event);
+    this.startStroke(event, origin);
     this.capture(event);
     this.sample(event);
   };
 
-  private startStroke(event: PointerEvent) {
+  private startStroke(event: PointerEvent, origin: Position) {
     const tool = this.options.tool();
     const highlight = tool === "highlighter";
     this.options.live.style.opacity = highlight ? String(highlighterOpacity) : "";
-    const amount = tool === "eraser" ? 0 : this.options.smoothing();
+    const amount = tool === "eraser" || tool === "shapes" ? 0 : this.options.smoothing();
     const stroke: InkStroke = {
       id: crypto.randomUUID(),
       tool: highlight ? "highlighter" : "pen",
       color: highlight ? defaultHighlighterColor : this.options.penColor(),
-      width: highlight ? 18 : 3.2,
+      width: highlight ? 18 : this.options.penWidth(),
       ...(amount > 0 && { smoothing: { version: 1, amount } }),
       points: [],
     };
@@ -327,6 +339,10 @@ export class InkSurface {
       ...(tool === "pen" && {
         shapeGesture: new ShapeGesture(stroke, this.view.scale, this.requestDraw),
       }),
+      ...(tool === "shapes" && {
+        placement: { kind: this.options.shape(), center: origin },
+      }),
+      eraserRadius: this.options.eraserRadius(),
       eraserMode: this.options.eraserMode(),
     };
   }
@@ -350,6 +366,14 @@ export class InkSurface {
     if (!active) {
       return;
     }
+    if (active.placement) {
+      const { kind, center } = active.placement;
+      const tip = toPage(this.position(event), this.view);
+      const distance = Math.hypot(tip.x - center.x, tip.y - center.y) * this.view.scale;
+      active.stroke.points = distance >= 4 ? placeShape(kind, center, tip) : [];
+      this.requestDraw();
+      return;
+    }
     const samples = confirmedSamples(event);
     this.stats.coalescedSamples += samples.length > 1 ? samples.length : 0;
     for (const sample of samples) {
@@ -371,27 +395,32 @@ export class InkSurface {
       if (active.shapeGesture?.recognized) {
         continue;
       }
-      const previous = active.stroke.points.at(-1);
-      if (
-        previous?.x !== point.x ||
-        previous.y !== point.y ||
-        previous.pressure !== point.pressure ||
-        previous.tiltX !== point.tiltX ||
-        previous.tiltY !== point.tiltY
-      ) {
-        active.stroke.points.push(point);
-        if (active.stroke.smoothing) {
-          active.preview.points.push(
-            smoothInkPoint(
-              active.preview.points.at(-1),
-              point,
-              active.stroke.smoothing.amount,
-            ),
-          );
-        }
-      }
+      this.recordSample(active, point);
     }
     this.requestDraw();
+  }
+
+  private recordSample(active: ActiveStroke, point: InkPoint) {
+    const previous = active.stroke.points.at(-1);
+    if (
+      previous?.x === point.x &&
+      previous.y === point.y &&
+      previous.pressure === point.pressure &&
+      previous.tiltX === point.tiltX &&
+      previous.tiltY === point.tiltY
+    ) {
+      return;
+    }
+    active.stroke.points.push(point);
+    if (active.stroke.smoothing) {
+      active.preview.points.push(
+        smoothInkPoint(
+          active.preview.points.at(-1),
+          point,
+          active.stroke.smoothing.amount,
+        ),
+      );
+    }
   }
 
   private requestDraw = () => {
@@ -413,17 +442,24 @@ export class InkSurface {
       ) {
         this.options.previewErase(
           active.stroke.points.slice(Math.max(0, active.painted - 1)),
+          active.eraserRadius,
         );
       }
       const tip = active.stroke.points.at(-1);
       this.context.clearRect(0, 0, this.options.size.width, this.options.size.height);
       if (tip) {
         this.context.beginPath();
-        this.context.arc(tip.x, tip.y, eraserRadius, 0, Math.PI * 2);
+        this.context.arc(tip.x, tip.y, active.eraserRadius, 0, Math.PI * 2);
         this.context.strokeStyle = this.options.palette().accent;
         this.context.lineWidth = 2;
         this.context.stroke();
       }
+    } else if (active.placement) {
+      this.context.clearRect(0, 0, this.options.size.width, this.options.size.height);
+      paintInk(
+        this.context,
+        displayStroke(active.stroke, this.options.palette().paperInk),
+      );
     } else if (active.tool === "highlighter") {
       // The canvas element applies opacity to the entire live mark.
       paintHighlight(this.context, active.preview, active.painted, 1);
@@ -526,12 +562,17 @@ export class InkSurface {
     this.recordShapeHold(active.shapeGesture, acceptShape);
     this.clearInput();
     this.scheduleResolution();
-    if (active.stroke.points.length === 0) {
+    if (active.stroke.points.length === 0 || (active.placement && !acceptShape)) {
       return;
     }
     const change: Edit | undefined =
       active.tool === "eraser"
-        ? eraseAt(this.options.page().strokes, active.stroke.points, active.eraserMode)
+        ? eraseAt(
+            this.options.page().strokes,
+            active.stroke.points,
+            active.eraserMode,
+            active.eraserRadius,
+          )
         : {
             kind: "draw",
             stroke: (acceptShape && active.shapeGesture?.stroke()) || active.stroke,
