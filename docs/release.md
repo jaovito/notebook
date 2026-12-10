@@ -18,6 +18,16 @@ Set distinct random passwords at the prompts. Place the migration login URL in `
 
 For path-filtered deployments, watch `apps/api/**` for the API and `apps/web/**` for the PWA. Both services also consume `packages/api-contracts/**`, `packages/document-model/**`, and the root manifests and lockfile.
 
+## Deploy to Railway
+
+Enable **Wait for CI** on the API and web services. On the API service, set **Pre-deploy Command** to `bun run db:migrate`. Railway runs it after the image builds and continues deployment only if it succeeds. The command applies pending SQL files in `apps/api/db/migrations`, verifies previous checksums, and serializes concurrent migrations in PostgreSQL.
+
+Configure `MIGRATION_DATABASE_URL` as a sealed API service variable. Use the direct PostgreSQL connection for `notebook_migrate` with `sslmode=verify-full`. The API serves requests through its separate `DATABASE_URL`. Keep the service's existing startup setup and launch the API process with `env -u MIGRATION_DATABASE_URL bun apps/api/src/main.ts` so the API process does not inherit the migration credential.
+
+Keep schema changes compatible with the previous API release during deployment. A migration stays applied if the new container fails to start.
+
+## Deploy with Docker Compose
+
 Build the `runtime` and `web` targets for the host architecture from the same verified commit. Record the registry digests and previous release manifest. Keep private environment files and key material outside the checkout. Export the following variables on the deployment host.
 
 | Variable | Value |
