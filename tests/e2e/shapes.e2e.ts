@@ -261,6 +261,74 @@ test.describe("shape correction on a touch screen", () => {
     await page.getByRole("button", { name: "Redo", exact: true }).click();
     await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([true, false]);
   });
+
+  test("Correct shape recognizes a rounded square with Pencil drift at the closure", async ({
+    page,
+  }) => {
+    const ink = page.getByTestId("ink-canvas");
+    await page.getByLabel("Smoothing").selectOption({ label: "Medium" });
+    const zoom = page.getByRole("button", { name: "Zoom in", exact: true });
+    for (let step = 0; step < 5; step++) {
+      await zoom.click();
+    }
+    await expect(page.getByRole("button", { name: "Fit page width" })).toHaveText("300%");
+    await page.clock.install();
+
+    const outline: Point[] = [
+      [20, 117],
+      [23, 103],
+      [22, 94],
+      [19, 84],
+      [19, 76],
+      [22, 62],
+      [24, 46],
+      [27, 28],
+      [29, 13],
+      [33, 12],
+      [53, 17],
+      [69, 20],
+      [87, 20],
+      [104, 21],
+      [114, 24],
+      [120, 31],
+      [122, 42],
+      [122, 58],
+      [123, 76],
+      [121, 93],
+      [118, 108],
+      [114, 118],
+      [107, 120],
+      [92, 120],
+      [72, 119],
+      [52, 117],
+      [37, 117],
+      [25, 115],
+      [19, 116],
+      [23, 117],
+    ];
+
+    const closure = Array.from(
+      { length: 56 },
+      (_, index): Point => (index % 2 ? [24, 117] : [18, 115]),
+    );
+
+    const stroke = [...outline, ...closure].map(([x, y]): Point => [312 + x, 440 + y]);
+
+    await sendPoints(ink, stroke, "pointerdown");
+    await sendPoints(ink, stroke.slice(-1), "pointerup");
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    const corner: Point = [435, 458];
+    await expect.poll(() => hasInk(ink, [corner], 5)).toEqual([false]);
+
+    await page.getByRole("button", { name: /touch locked.*navigate/i }).tap();
+    await page.getByRole("button", { name: "Correct shape", exact: true }).tap();
+    await expect(page.getByText("No shape found", { exact: false })).toHaveCount(0);
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => hasInk(ink, [corner], 5)).toEqual([true]);
+
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(() => hasInk(ink, [corner], 5)).toEqual([false]);
+  });
 });
 
 test("Shapes places all four outlines and previews rotation and resizing before lift", async ({

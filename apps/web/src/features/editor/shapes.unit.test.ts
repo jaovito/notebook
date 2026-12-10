@@ -96,3 +96,70 @@ test("handwriting, crossed loops, a pause on a dot and a small letter are left a
     recognizeShape(stroke([0, 80], [28, 0], [18, 65], [45, 35], [60, 80], [76, 50])),
   ).toBeUndefined();
 });
+
+test("a rounded square with a bowed side and closely spaced Pencil jitter snaps", () => {
+  const outline = stroke(
+    [4, 110],
+    [4, 90],
+    [2, 75],
+    [5, 58],
+    [7, 37],
+    [10, 10],
+    [12, 4],
+    [18, 4],
+    [38, 8],
+    [64, 9],
+    [88, 10],
+    [102, 14],
+    [108, 20],
+    [111, 30],
+    [112, 54],
+    [112, 74],
+    [110, 92],
+    [107, 106],
+    [103, 112],
+    [96, 113],
+    [71, 113],
+    [47, 112],
+    [25, 111],
+    [9, 110],
+    [3, 112],
+    [7, 113],
+  );
+
+  const samples = outline.slice(1).flatMap((end, index) => {
+    const start = outline[index];
+    if (!start) {
+      return [];
+    }
+
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy);
+    const steps = Math.ceil(length / 0.8);
+
+    return Array.from({ length: steps }, (_, i) => {
+      const progress = i / steps;
+      const jitter = i % 2 === 0 ? 0 : 1.35;
+
+      return {
+        x: start.x + dx * progress - (dy * jitter) / length,
+        y: start.y + dy * progress + (dx * jitter) / length,
+        pressure: start.pressure,
+      };
+    });
+  });
+
+  const tip = outline.at(-1);
+  if (tip) {
+    samples.push(tip);
+  }
+
+  expect(recognizeShape(samples)?.kind).toBe("square");
+
+  for (let i = 0; i < 30; i++) {
+    samples.push(...stroke([1, 111], [8, 112]));
+  }
+
+  expect(recognizeShape(samples)?.kind).toBe("square");
+});

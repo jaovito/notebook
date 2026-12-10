@@ -150,6 +150,53 @@ function idealOutline(box: Box, elliptical: boolean, equalSides: boolean) {
   });
 }
 
+// Ignore short Pencil oscillations when measuring a closed outline's perimeter.
+function measureOutline(points: readonly Position[], first: Position) {
+  let minX = first.x;
+  let maxX = first.x;
+  let minY = first.y;
+  let maxY = first.y;
+  for (const point of points) {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  }
+
+  const span = Math.min(maxX - minX, maxY - minY);
+  const spacing = span * 0.04;
+
+  // A pause at the join can add many samples around the outline's start.
+  let end = points.length - 1;
+  const closureRadius = span * 0.1;
+  let tailLength = 0;
+  if (distance(points[end] ?? first, first) <= closureRadius) {
+    while (end > 1 && distance(points[end - 1] ?? first, first) <= closureRadius) {
+      tailLength += distance(points[end] ?? first, points[end - 1] ?? first);
+      end--;
+    }
+  }
+
+  if (tailLength < closureRadius * 3) {
+    end = points.length - 1;
+  }
+  const tip = points[end] ?? first;
+  const outline = [first];
+  let length = 0;
+  let previous = first;
+  for (const point of points.slice(1, end)) {
+    const segment = distance(previous, point);
+    if (segment >= spacing) {
+      outline.push(point);
+      length += segment;
+      previous = point;
+    }
+  }
+
+  outline.push(tip);
+  return { outline, length: length + distance(previous, tip), gap: distance(tip, first) };
+}
+
 function fitLoop(points: Position[], length: number, minimumSpan: number) {
   const box = minimumBox(points);
   if (Math.min(box.halfWidth, box.halfHeight) < minimumSpan / 2) {
@@ -222,10 +269,17 @@ export function recognizeShape(
       return { ...properties, kind: "line", center: first, vertices: [first, tip] };
     }
   }
-  if (length < minimumSpan * 2.5 || gap > length * 0.16) {
+  const measured = measureOutline(points, first);
+  if (measured.length < minimumSpan * 2.5 || measured.gap > measured.length * 0.16) {
     return;
   }
-  const loop = fitLoop(samplePath(points, length + gap, true), length + gap, minimumSpan);
+
+  const perimeter = measured.length + measured.gap;
+  const loop = fitLoop(
+    samplePath(measured.outline, perimeter, true),
+    perimeter,
+    minimumSpan,
+  );
   return loop && { ...properties, ...loop };
 }
 
