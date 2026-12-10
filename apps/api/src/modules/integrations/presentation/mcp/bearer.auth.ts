@@ -15,6 +15,7 @@ export interface ProbeConfig {
   clientId: string;
   verifierId: string;
   verifierSecret: string;
+  introspectionFetch?: (input: string, init: RequestInit) => Promise<Response>;
 }
 
 export function tokenVerifier(config: ProbeConfig) {
@@ -32,6 +33,9 @@ export function tokenVerifier(config: ProbeConfig) {
         token,
         {
           signal: AbortSignal.timeout(4000),
+          ...(config.introspectionFetch && {
+            [oauth.customFetch]: config.introspectionFetch,
+          }),
           [oauth.allowInsecureRequests]:
             config.introspectionEndpoint.protocol === "http:",
         },

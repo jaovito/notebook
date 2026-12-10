@@ -13,6 +13,7 @@ export async function prepareRestoredAccess(
     await tx`UPDATE identity.accounts SET auth_epoch=auth_epoch+1`;
     await tx`DELETE FROM identity.sessions`;
     await tx`DELETE FROM identity.challenges`;
+    await tx`DELETE FROM integrations.oauth_state`;
     await tx`UPDATE integrations.grants SET revoked_at=clock_timestamp() WHERE revoked_at IS NULL`;
     await tx`DELETE FROM identity.recovery_codes`;
     await tx`UPDATE identity.login_guards SET lease=NULL,lease_until=NULL WHERE lease IS NOT NULL`;

@@ -70,6 +70,13 @@ const stores = [
     id: "concat('mcp-export/',j.id,'/',t.chunk_index)",
     version: "j.revision",
   },
+  {
+    relation: "integrations.oauth_state",
+    field: "envelope",
+    purpose: "oauth",
+    id: "concat(t.model,'/',t.id)",
+    version: "1",
+  },
 ] as const;
 type Store = (typeof stores)[number];
 
@@ -85,7 +92,9 @@ async function rotateBatch(db: SQL, keys: ServerKeyring, store: Store) {
     join = "JOIN integrations.exports j ON j.id=t.job_id";
   }
   const page = preview ? "j.page_index,j.renderer" : "0 AS page_index,0 AS renderer";
-  const owner = join ? "j.owner_id" : "t.owner_id";
+  const rowOwner = join ? "j.owner_id" : "t.owner_id";
+  const owner = store.purpose === "oauth" ? "'oauth'" : rowOwner;
+
   const select = `SELECT t.ctid::text AS position, ${owner} AS owner, ${store.id}::text AS id,
     ${store.version} AS revision, ${page},
     (t.${store.field} - 'payload') AS packet

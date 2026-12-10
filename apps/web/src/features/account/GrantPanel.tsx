@@ -73,7 +73,7 @@ export function GrantPanel({
       return;
     }
     const request = grantRequest.safeParse({
-      subject: fields.get("subject"),
+      subject: data?.subject ?? fields.get("subject"),
       notebookIds,
       scopes,
     });
@@ -81,7 +81,14 @@ export function GrantPanel({
       setMessage("Check the account and selected permissions.");
       return;
     }
-    void act(() => update("", request.data));
+    void act(async () => {
+      await update("", request.data);
+      if (data?.subject) {
+        setMessage(
+          "Access granted. Sign out of sync and sign in again before approving the ChatGPT connection.",
+        );
+      }
+    });
   }
   function reauthenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,15 +122,27 @@ export function GrantPanel({
           )}
           {data.available && (
             <form className="doc-form" onSubmit={create}>
-              <p>
-                Issuer {String(data.issuer)} · Client {String(data.clientId)}
-              </p>
-              <label>
-                OAuth subject
-                <input name="subject" required maxLength={255} autoComplete="off" />
-              </label>
+              {data.subject ? (
+                <p>
+                  Choose the notebooks and permissions to grant before connecting Notebook
+                  in ChatGPT.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Issuer {String(data.issuer)} · Client {String(data.clientId)}
+                  </p>
+                  <label>
+                    OAuth subject
+                    <input name="subject" required maxLength={255} autoComplete="off" />
+                  </label>
+                </>
+              )}
               <fieldset>
                 <legend>Notebooks</legend>
+                {!data.notebooks.length && (
+                  <p>Sync a document in the notebook you want to share.</p>
+                )}
                 {data.notebooks.map((n) => (
                   <label key={n.id}>
                     <input type="checkbox" name="notebook" value={n.id} />
@@ -140,7 +159,10 @@ export function GrantPanel({
                   </label>
                 ))}
               </fieldset>
-              <button type="submit" disabled={busy || needsAuth}>
+              <button
+                type="submit"
+                disabled={busy || needsAuth || !data.notebooks.length}
+              >
                 Grant access
               </button>
             </form>

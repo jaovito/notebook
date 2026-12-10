@@ -1,5 +1,6 @@
 import { SQL } from "bun";
 import type { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { ApiSettings } from "../config/api-settings";
 import { createDocumentRoutes, createDocuments } from "../modules/documents/public";
 import {
@@ -8,7 +9,13 @@ import {
   expireAuthenticationData,
   type ServerKeyring,
 } from "../modules/identity/public";
-import { collectExports, grantRoutes, notebookMcp } from "../modules/integrations/public";
+import {
+  collectExports,
+  collectOAuthState,
+  grantRoutes,
+  notebookMcp,
+  notebookOAuth,
+} from "../modules/integrations/public";
 
 export async function mountPrivateApi(
   app: Hono,
@@ -32,13 +39,29 @@ export async function mountPrivateApi(
       provider && {
         issuer: provider.issuerId ?? provider.issuer.href,
         clientId: provider.clientId,
+        useOwnerSubject: settings.integrated,
       },
     ),
   );
 
-  const mcp = provider && notebookMcp(provider, database, documents, keys);
+  const oauth =
+    settings.integrated && provider
+      ? await notebookOAuth(provider, database, keys, browser.management)
+      : undefined;
+
+  const mcpConfig =
+    oauth && provider ? { ...provider, introspectionFetch: oauth.introspect } : provider;
+
+  const mcp = mcpConfig && notebookMcp(mcpConfig, database, documents, keys);
   if (mcp) {
     app.route("/", mcp.app);
+  }
+
+  if (oauth) {
+    app.use("/oauth/*", bodyLimit({ maxSize: 16_384 }));
+    app.all("/oauth/*", (c) => oauth.fetch(c.req.raw));
+    app.all("/.well-known/oauth-authorization-server", (c) => oauth.fetch(c.req.raw));
+    app.all("/.well-known/openid-configuration", (c) => oauth.fetch(c.req.raw));
   }
 
   app.route("/v1", createDocumentRoutes(documents, browser.authorize));
@@ -54,13 +77,14 @@ export async function mountPrivateApi(
     void Promise.all([
       expireAuthenticationData(database),
       collectExports(database),
+      oauth && collectOAuthState(database),
     ]).catch(() => console.error("Authentication maintenance unavailable."));
   }, 60_000);
 
   return {
     async stopIntegrations() {
       clearInterval(maintenance);
-      await mcp?.close();
+      await Promise.all([mcp?.close(), oauth?.close()]);
     },
     async stopJobs() {
       try {

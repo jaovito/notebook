@@ -30,6 +30,7 @@ export const grantOverview = z.object({
   available: z.boolean().optional(),
   issuer: z.string().nullish(),
   clientId: z.string().nullish(),
+  subject: nonempty.nullish(),
   scopes: z.array(nonempty),
   notebooks: z.array(z.object({ id: nonempty, name: nonempty })),
   grants: z.array(

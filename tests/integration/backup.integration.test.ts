@@ -15,6 +15,7 @@ import {
   createDocuments,
 } from "../../apps/api/src/modules/documents/public";
 import { ServerKeyring } from "../../apps/api/src/modules/identity/public";
+import { postgresOAuthState } from "../../apps/api/src/modules/integrations/infrastructure/repositories/postgres/oauth-state.repository";
 import { createDocument } from "../../packages/document-model/src/index";
 
 import { samplePdf } from "./document-fixture";
@@ -112,6 +113,11 @@ async function seedBackup(db: SQL, keys: ServerKeyring) {
   await db`INSERT INTO identity.sessions(digest,owner_id,auth_epoch) VALUES ('backup-session',${owner},1)`;
   await db`INSERT INTO identity.challenges(digest,owner_id,credential_version,auth_epoch,context_digest,purpose) VALUES ('backup-reset',${owner},1,1,'restore','reset')`;
   await db`INSERT INTO integrations.grants(owner_id,auth_epoch,issuer,subject,client_id,notebook_ids,scopes) VALUES (${owner},1,'https://issuer.test','test','fixture',ARRAY[${doc.id}::uuid],ARRAY['pages:read'])`;
+  const oauth = postgresOAuthState(db, keys);
+  const oauthGrant = crypto.randomUUID();
+
+  await oauth("Grant").upsert(oauthGrant, { accountId: owner }, 3600);
+  await oauth("RefreshToken").upsert(crypto.randomUUID(), { grantId: oauthGrant }, 3600);
   await db`INSERT INTO identity.login_guards(subject,failures,locked_until) VALUES ('test-owner',5,now()+interval '8 hours')`;
   return { owner, doc, oldCode };
 }
@@ -126,6 +132,7 @@ async function verifyAccess(
     (SELECT count(*) FROM identity.sessions)::int sessions,
     (SELECT count(*) FROM identity.challenges)::int challenges,
     (SELECT count(*) FROM integrations.grants WHERE revoked_at IS NULL)::int grants,
+    (SELECT count(*) FROM integrations.oauth_state)::int oauth_states,
     (SELECT count(*) FROM identity.recovery_codes)::int codes,
     (SELECT count(*) FROM identity.login_guards WHERE locked_until>now())::int locks`;
   expect({ ...row }).toEqual({
@@ -133,6 +140,7 @@ async function verifyAccess(
     sessions: 0,
     challenges: 0,
     grants: 0,
+    oauth_states: 0,
     codes: 8,
     locks: 1,
   });
@@ -310,7 +318,7 @@ test("signed encrypted PostgreSQL and keyring backups restore into an isolated d
         await migrate(db);
         const data = await seedBackup(db, new ServerKeyring(config));
         const keyring = new ServerKeyring(rotated);
-        expect(await rewrapDatabase(db, keyring)).toBe(14);
+        expect(await rewrapDatabase(db, keyring)).toBe(16);
         expect(await rewrapDatabase(db, keyring)).toBe(0);
         return data;
       } finally {

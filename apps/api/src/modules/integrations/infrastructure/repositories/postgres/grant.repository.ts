@@ -1,4 +1,5 @@
 import type { SQL } from "bun";
+import type { ManagementActor } from "../../../application/dtos/grant-management.dto";
 import type {
   GrantRepository,
   GrantSummary,
@@ -81,4 +82,15 @@ export function grantAccess(db: SQL) {
     audit: (grantId: string, scope: string) =>
       db`INSERT INTO identity.audit_events(action,subject,outcome) VALUES('mcp-access',${grantId},${scope})`,
   };
+}
+
+export async function oauthAuthenticationTime(db: SQL, actor: ManagementActor) {
+  const [session] = await db<
+    { verifiedAt: number }[]
+  >`SELECT floor(extract(epoch FROM s.verified_at))::double precision AS "verifiedAt"
+    FROM identity.sessions s JOIN identity.accounts a ON s.owner_id=a.id
+    WHERE s.owner_id=${actor.ownerId} AND s.digest=${actor.sessionDigest}
+      AND s.auth_epoch=a.auth_epoch AND a.status='active'
+      AND s.expires_at>now() AND s.last_seen>now()-interval '24 hours'`;
+  return session?.verifiedAt;
 }

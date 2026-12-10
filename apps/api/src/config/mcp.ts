@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ServerKeyring } from "../modules/identity/public";
 import type { ProbeConfig } from "../modules/integrations/public";
 import { setting } from "./environment";
 
@@ -98,5 +99,31 @@ export async function notebookProvider(
     clientId: get("CLIENT_ID"),
     verifierId: get("INTROSPECTION_CLIENT"),
     verifierSecret: secret,
+  };
+}
+
+export function integratedNotebookProvider(
+  env: Record<string, string | undefined>,
+  origin: string | undefined,
+  keys: ServerKeyring | undefined,
+): ProbeConfig {
+  if (!origin || !keys || env.MCP_PROBE_ENABLED === "true") {
+    throw new Error(
+      "Notebook OAuth requires an origin and keyring with probe mode disabled.",
+    );
+  }
+  const issuer = new URL(origin);
+  return {
+    issuer,
+    issuerId: issuer.origin,
+    resource: new URL("/mcp", issuer),
+    introspectionEndpoint: new URL("/oauth/introspection", issuer),
+    clientId: "https://chatgpt.com/oauth/client.json",
+    verifierId: "notebook-introspection",
+    verifierSecret: keys.mac(
+      "guard",
+      ["oauth-introspection", issuer.origin],
+      keys.indexKeyId,
+    ),
   };
 }

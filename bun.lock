@@ -24,6 +24,7 @@
         "@notebook/document-model": "workspace:*",
         "hono": "5.0.0",
         "oauth4webapi": "3.8.9",
+        "oidc-provider": "9.16.1",
         "otpauth": "9.6.0",
         "pdfjs-dist": "6.5.438",
         "zod": "4.6.7",
@@ -31,7 +32,6 @@
       "devDependencies": {
         "@modelcontextprotocol/client": "2.5.0",
         "@types/oidc-provider": "9.16.0",
-        "oidc-provider": "9.16.1",
       },
     },
     "apps/web": {

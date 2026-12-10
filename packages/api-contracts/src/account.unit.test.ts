@@ -37,3 +37,11 @@ test("grant creation accepts known scopes while the overview can display newer s
   expect(grantOverview.parse(overview)).toEqual(overview);
   expect(grantOverview.safeParse({ ...overview, grants: [{}] }).success).toBe(false);
 });
+
+test("grant overview preserves the Notebook owner subject and accepts external providers", () => {
+  const overview = { scopes: [], notebooks: [], grants: [] };
+  const subject = crypto.randomUUID();
+  expect(grantOverview.parse({ ...overview, subject }).subject).toBe(subject);
+  expect(grantOverview.parse({ ...overview, subject: null }).subject).toBeNull();
+  expect(grantOverview.parse(overview).subject).toBeUndefined();
+});

@@ -20,6 +20,9 @@ function apiPath(path: string) {
     return path.slice(4);
   }
   if (
+    path.startsWith("/oauth/") ||
+    path === "/.well-known/oauth-authorization-server" ||
+    path === "/.well-known/openid-configuration" ||
     path === "/mcp" ||
     path === "/.well-known/oauth-protected-resource" ||
     path === "/.well-known/oauth-protected-resource/mcp"

@@ -1,4 +1,6 @@
+import { grantScopes } from "@notebook/api-contracts/grants";
 import type { SQL } from "bun";
+import type { Configuration } from "oidc-provider";
 import type { Documents } from "../documents/public";
 import type { ServerKeyring } from "../identity/public";
 import type { ManagementActor } from "./application/dtos/grant-management.dto";
@@ -13,12 +15,18 @@ import { ExportWorker } from "./infrastructure/jobs/export.worker";
 import { PostgresExports } from "./infrastructure/repositories/postgres/export.repository";
 import {
   grantAccess,
+  oauthAuthenticationTime,
   postgresGrants,
 } from "./infrastructure/repositories/postgres/grant.repository";
 import { postgresMutations } from "./infrastructure/repositories/postgres/mutation.repository";
+import {
+  checkOAuthState,
+  postgresOAuthState,
+} from "./infrastructure/repositories/postgres/oauth-state.repository";
 import { createGrantRoutes } from "./presentation/http/grants.routes";
 import type { ProbeConfig } from "./presentation/mcp/bearer.auth";
 import { createNotebookMcp } from "./presentation/mcp/notebook.server";
+import { startNotebookOAuth } from "./presentation/mcp/notebook-oauth.server";
 
 export class ExportJobs extends NotebookExportService {
   private readonly worker: ExportWorker;
@@ -85,7 +93,7 @@ export function grantRoutes(
   db: SQL,
   docs: Documents,
   authorize: (request: Request, write: boolean) => Promise<ManagementActor | null>,
-  provider?: { issuer: string; clientId: string },
+  provider?: { issuer: string; clientId: string; useOwnerSubject?: boolean },
 ) {
   return createGrantRoutes(createGrantManagement(db, docs), authorize, provider);
 }
@@ -97,4 +105,30 @@ export function notebookMcp(
   keys: ServerKeyring,
 ) {
   return createNotebookMcp(config, createNotebookServices(db, docs, keys));
+}
+
+export async function notebookOAuth(
+  config: ProbeConfig,
+  db: SQL,
+  keys: ServerKeyring,
+  actor: (request: Request, write: boolean) => Promise<ManagementActor | null>,
+  fetchMetadata?: Configuration["fetch"],
+) {
+  const access = grantAccess(db);
+  await checkOAuthState(db);
+
+  return startNotebookOAuth(config, {
+    adapter: postgresOAuthState(db, keys),
+    fetchMetadata,
+    secret: (purpose) =>
+      keys.mac(
+        "guard",
+        ["oauth-provider", config.issuer.origin, purpose],
+        keys.indexKeyId,
+      ),
+    actor,
+    authenticationTime: (managementActor) => oauthAuthenticationTime(db, managementActor),
+    currentGrant: access.current,
+    scopes: grantScopes,
+  });
 }

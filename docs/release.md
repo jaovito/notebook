@@ -50,7 +50,15 @@ dc up -d --wait
 
 Terminate TLS at the reverse proxy. Route the entire origin to the loopback web port, including `/mcp`, `/.well-known/oauth-protected-resource/mcp` and `/api/`. Keep the API and database private. The web service strips incoming forwarding headers. Set `NOTEBOOK_TRUSTED_EDGE_IP` only when network ACLs restrict that peer to the TLS proxy and the proxy overwrites `X-Real-IP` from the client socket. The API trusts only the configured web container address. Enforce HTTPS, HSTS and upload limits at the edge. Verify `/api/ready`, sign-in with MFA, and a private document round trip before opening traffic.
 
-For the notebook MCP, configure `MCP_ENABLED=true`, `MCP_RESOURCE` (the external HTTPS `/mcp` URL), `MCP_ISSUER`, `MCP_INTROSPECTION_URL`, `MCP_CLIENT_ID`, `MCP_INTROSPECTION_CLIENT` and `MCP_INTROSPECTION_SECRET_FILE` in the runtime environment. Use the provider's HTTPS introspection endpoint on the issuer origin. Verify that introspection supplies `auth_time`, `iat`, `exp`, audience, scopes, subject and client ID. After creating a notebook grant, start a fresh sign-in with the issuer. Mount the verifier secret under `/run/notebook/`. Confirm protected-resource metadata and an owner-authorized notebook grant before testing the actual ChatGPT connection.
+## Connect ChatGPT to Notebook
+
+Apply the migrations using the migration role before enabling OAuth. Set `MCP_ENABLED=true` and `MCP_USE_NOTEBOOK_LOGIN=true` in the API runtime. The issuer uses the exact public `NOTEBOOK_WEB_ORIGIN`. Keep `/oauth/` and the OAuth discovery documents on the same public origin as `/mcp`. The integrated provider accepts ChatGPT's client metadata document and uses the existing Notebook account login and MFA.
+
+1. Sign in to sync. In **Integration access**, select synced notebooks and grant the permissions you want to share. Sign out of sync and sign in again.
+2. In ChatGPT, create a private MCP plugin with the public `/mcp` URL and OAuth authentication. Select ChatGPT's client metadata document when prompted.
+3. Approve the connection in Notebook. Verify that the connection can read a shared notebook and that revoking the grant blocks subsequent reads.
+
+For an external provider, leave `MCP_USE_NOTEBOOK_LOGIN` unset. Configure `MCP_ENABLED=true`, `MCP_RESOURCE` (the external HTTPS `/mcp` URL), `MCP_ISSUER`, `MCP_INTROSPECTION_URL`, `MCP_CLIENT_ID`, `MCP_INTROSPECTION_CLIENT` and `MCP_INTROSPECTION_SECRET_FILE` in the runtime environment. Use the provider's HTTPS introspection endpoint on the issuer origin. Verify that introspection supplies `auth_time`, `iat`, `exp`, audience, scopes, subject and client ID. After creating a notebook grant, start a fresh sign-in with the issuer. Mount the verifier secret under `/run/notebook/`. Confirm protected-resource metadata and an owner-authorized notebook grant before testing the actual ChatGPT connection.
 
 ## Rotate keys and recover
 

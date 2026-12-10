@@ -9,7 +9,7 @@ import {
   setting,
 } from "./environment";
 import { loadKeyring, requirePrivateSettings, webOrigin } from "./identity";
-import { notebookProvider, probeConfig } from "./mcp";
+import { integratedNotebookProvider, notebookProvider, probeConfig } from "./mcp";
 
 export async function apiSettings(env: Environment) {
   const mode = runtimeMode(env);
@@ -30,13 +30,21 @@ export async function apiSettings(env: Environment) {
       .optional(),
     env.NOTEBOOK_TRUSTED_PROXY_IP,
   );
-  for (const flag of ["MCP_ENABLED", "MCP_PROBE_ENABLED"] as const) {
+  for (const flag of [
+    "MCP_ENABLED",
+    "MCP_PROBE_ENABLED",
+    "MCP_USE_NOTEBOOK_LOGIN",
+  ] as const) {
     setting(flag, z.enum(["true", "false"]).optional(), env[flag]);
   }
   const origin = webOrigin(env);
   const keys = await loadKeyring(env);
   requirePrivateSettings(mode, keys, origin);
-  const provider = await notebookProvider(env);
+  const integrated = env.MCP_ENABLED === "true" && env.MCP_USE_NOTEBOOK_LOGIN === "true";
+  const provider = integrated
+    ? integratedNotebookProvider(env, origin, keys)
+    : await notebookProvider(env);
+
   const probe = probeConfig(env);
   return {
     runtimeUrl,
@@ -47,6 +55,7 @@ export async function apiSettings(env: Environment) {
     origin,
     keys,
     provider,
+    integrated,
     probe,
   };
 }

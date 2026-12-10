@@ -21,7 +21,7 @@ interface GrantManagement {
 export function createGrantRoutes(
   management: GrantManagement,
   authorize: (request: Request, write: boolean) => Promise<ManagementActor | null>,
-  provider?: { issuer: string; clientId: string },
+  provider?: { issuer: string; clientId: string; useOwnerSubject?: boolean },
 ) {
   const app = new Hono<{ Variables: { actor: ManagementActor } }>();
 
@@ -41,6 +41,7 @@ export function createGrantRoutes(
       available: Boolean(provider),
       issuer: provider?.issuer ?? null,
       clientId: provider?.clientId ?? null,
+      subject: provider?.useOwnerSubject ? ownerId : null,
       scopes: [...grantScopes],
       notebooks,
       grants: grants.map((grant) => ({
@@ -60,7 +61,9 @@ export function createGrantRoutes(
     }
     const result = await management.create(c.get("actor"), {
       ...parsed.data,
-      ...provider,
+      issuer: provider.issuer,
+      clientId: provider.clientId,
+      subject: provider.useOwnerSubject ? c.get("actor").ownerId : parsed.data.subject,
     });
     if ("error" in result) {
       return c.json(result, result.error === "reauth_required" ? 403 : 409);

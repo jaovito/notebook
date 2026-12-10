@@ -9,6 +9,7 @@ export {
   grantRoutes,
   grantStore,
   notebookMcp,
+  notebookOAuth,
 } from "./composition";
 export type { Grant } from "./domain/entities/grant.entity";
 export type { Principal } from "./domain/value-objects/principal.value-object";
@@ -24,6 +25,7 @@ export {
   currentGrant,
   notebookSamples,
 } from "./infrastructure/repositories/postgres/grant.repository";
+export { collectOAuthState } from "./infrastructure/repositories/postgres/oauth-state.repository";
 export { postgresProbe } from "./infrastructure/repositories/postgres/probe.repository";
 export type { ProbeConfig } from "./presentation/mcp/bearer.auth";
 export { createProbe } from "./presentation/mcp/probe.server";
