@@ -9,6 +9,7 @@ export class ShapeGesture {
   private anchor: Position | undefined;
   private heldSince = 0;
   private outlineLength = 0;
+  attempted = false;
   private timer: number | undefined;
   private shape: RecognizedShape | undefined;
   private tip: Position | undefined;
@@ -60,6 +61,7 @@ export class ShapeGesture {
   }
 
   private snap() {
+    this.attempted = true;
     const points = this.freehand.points;
     const minimumSpan = 22 / this.scale;
     const shape =

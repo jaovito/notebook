@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { EditorHeader } from "./EditorHeader";
-import { applyEdit, type Edit } from "./edits";
+import { applyEdit, type Edit, reshapeStroke } from "./edits";
 import type { Position } from "./geometry";
 import { Icon } from "./Icon";
 import { InkControls, readInkSettings } from "./InkControls";
@@ -297,6 +297,19 @@ function PageWorkspace({
     setPreference("notebook.editor.tool", value);
   }
 
+  function correctShape() {
+    surface.current?.interrupt();
+    const edit = reshapeStroke(latest.current.strokes.at(-1));
+    if (edit) {
+      setMessage("");
+      commit.current(edit);
+    } else {
+      setMessage(
+        "No shape found in the last stroke. Draw its outline in one pen stroke.",
+      );
+    }
+  }
+
   function traverse(undo: boolean) {
     surface.current?.interrupt();
     const from = undo ? past : future;
@@ -448,6 +461,7 @@ function PageWorkspace({
           <InkControls
             tool={tool}
             settings={inkSettings}
+            correctShape={correctShape}
             onChange={(settings) => {
               activeSettings.current = settings;
               setInkSettings(settings);
@@ -589,6 +603,8 @@ function PageWorkspace({
             <dd>{stats.maximumPressure.toFixed(2)}</dd>
             <dt>Cancellations</dt>
             <dd>{stats.cancellations}</dd>
+            <dt>Last shape hold</dt>
+            <dd>{stats.lastShapeHold}</dd>
           </dl>
           <button
             type="button"

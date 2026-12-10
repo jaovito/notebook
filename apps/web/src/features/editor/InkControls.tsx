@@ -55,9 +55,10 @@ interface Props {
   tool: Tool;
   settings: InkSettings;
   onChange: (settings: InkSettings) => void;
+  correctShape: () => void;
 }
 
-export function InkControls({ tool, settings, onChange }: Props) {
+export function InkControls({ tool, settings, onChange, correctShape }: Props) {
   const labelId = useId();
   if (tool === "eraser") {
     return (
@@ -116,6 +117,11 @@ export function InkControls({ tool, settings, onChange }: Props) {
           ))}
         </select>
       </label>
+      {tool === "pen" && (
+        <button type="button" title="Correct the last pen stroke" onClick={correctShape}>
+          Correct shape
+        </button>
+      )}
     </div>
   );
 }

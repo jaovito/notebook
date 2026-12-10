@@ -1,6 +1,9 @@
+import { renderedStroke } from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage, TextBlock } from "@shared/notebook";
 import type { Position } from "./geometry";
 import { type EraserMode, eraserPath, eraseStroke } from "./partial-eraser";
+
+import { recognizeShape, shapePoints } from "./shapes";
 
 export { type EraserMode, eraserRadius } from "./partial-eraser";
 
@@ -15,6 +18,7 @@ interface ErasedStroke extends Indexed<InkStroke> {
 
 export type Edit =
   | { kind: "draw"; stroke: InkStroke }
+  | { kind: "reshape"; before: InkStroke; after: InkStroke }
   | { kind: "erase"; strokes: ErasedStroke[] }
   | { kind: "text"; block: TextBlock; previous?: Indexed<TextBlock> };
 
@@ -22,6 +26,15 @@ export function applyEdit(page: NotebookPage, edit: Edit, reverse = false): Note
   if (edit.kind === "draw") {
     const strokes = page.strokes.filter((stroke) => stroke.id !== edit.stroke.id);
     return { ...page, strokes: reverse ? strokes : [...strokes, edit.stroke] };
+  }
+  if (edit.kind === "reshape") {
+    const replacement = reverse ? edit.before : edit.after;
+    return {
+      ...page,
+      strokes: page.strokes.map((stroke) =>
+        stroke.id === replacement.id ? replacement : stroke,
+      ),
+    };
   }
   if (edit.kind === "text") {
     const index = page.texts.findIndex((block) => block.id === edit.block.id);
@@ -55,6 +68,22 @@ function applyErasure(current: InkStroke[], erased: ErasedStroke[], reverse: boo
     strokes.splice(index, 0, value);
   }
   return strokes;
+}
+
+export function reshapeStroke(stroke: InkStroke | undefined): Edit | undefined {
+  if (stroke?.tool !== "pen" || stroke.erasures?.length) {
+    return;
+  }
+  const shape =
+    recognizeShape(stroke.points) ?? recognizeShape(renderedStroke(stroke).points);
+  if (!shape) {
+    return;
+  }
+  return {
+    kind: "reshape",
+    before: stroke,
+    after: { ...stroke, smoothing: undefined, points: shapePoints(shape, shape.tip) },
+  };
 }
 
 export function eraseAt(

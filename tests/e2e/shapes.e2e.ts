@@ -237,6 +237,32 @@ test("repeated Pencil tremor does not reset a hold or distort the triangle fit",
   await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([true, false]);
 });
 
+test.describe("shape correction on a touch screen", () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+
+  test("Correct shape straightens a lifted pen stroke and supports undo and redo", async ({
+    page,
+  }) => {
+    const ink = page.getByTestId("ink-canvas");
+    await page.clock.install();
+    await sendPoints(ink, triangle, "pointerdown");
+    await sendPoints(ink, triangle.slice(-1), "pointerup");
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    const corrected: Point = [228, 240];
+    const bowed: Point = [228, 250];
+    await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([false, true]);
+
+    await page.getByRole("button", { name: /touch locked.*navigate/i }).tap();
+    await page.getByRole("button", { name: "Correct shape", exact: true }).tap();
+    await expect(ink).toHaveAttribute("data-stroke-count", "1");
+    await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([true, false]);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([false, true]);
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    await expect.poll(() => hasInk(ink, [corrected, bowed])).toEqual([true, false]);
+  });
+});
+
 test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
   page,
 }) => {

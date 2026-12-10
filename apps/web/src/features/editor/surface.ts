@@ -43,6 +43,7 @@ export interface DeviceStats {
   cancellations: number;
   maximumPressure: number;
   lastPointerType: string;
+  lastShapeHold: string;
 }
 
 export function emptyStats(): DeviceStats {
@@ -54,6 +55,7 @@ export function emptyStats(): DeviceStats {
     cancellations: 0,
     maximumPressure: 0,
     lastPointerType: "None",
+    lastShapeHold: "None",
   };
 }
 
@@ -501,11 +503,27 @@ export class InkSurface {
     }
   };
 
+  private recordShapeHold(gesture: ShapeGesture | undefined, released: boolean) {
+    if (!gesture) {
+      return;
+    }
+    if (!released) {
+      this.stats.lastShapeHold = "Contact interrupted";
+    } else if (gesture.recognized) {
+      this.stats.lastShapeHold = "Shape recognized";
+    } else {
+      this.stats.lastShapeHold = gesture.attempted
+        ? "Hold detected, outline not recognized"
+        : "Contact ended before a hold was detected";
+    }
+  }
+
   private finish(acceptShape = false) {
     const active = this.active;
     if (!active) {
       return;
     }
+    this.recordShapeHold(active.shapeGesture, acceptShape);
     this.clearInput();
     this.scheduleResolution();
     if (active.stroke.points.length === 0) {
