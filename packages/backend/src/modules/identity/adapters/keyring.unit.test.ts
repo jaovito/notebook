@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { type SecretContext, ServerKeyring } from "./keyring";
+import type { SecretContext } from "../domain/secrets";
+import { ServerKeyring } from "./keyring";
 
 test("envelopes authenticate the object context and survive explicit key rotation", () => {
   const keys = {

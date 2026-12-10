@@ -3,7 +3,9 @@ import { migrationUrl, requireLocalFixtureDatabase } from "../db/connection";
 import { migrate } from "../db/migrate";
 import { appRolePassword } from "../src/config/environment";
 
-export async function temporaryDatabase<T>(run: (admin: SQL, app: SQL) => Promise<T>) {
+export async function temporaryDatabase<T>(
+  run: (admin: SQL, app: SQL, runtimeUrl: string) => Promise<T>,
+) {
   const target = new URL(
     Bun.env.TEST_DATABASE_URL ?? new URL("/notebook_test", migrationUrl()).href,
   );
@@ -21,7 +23,7 @@ export async function temporaryDatabase<T>(run: (admin: SQL, app: SQL) => Promis
 
   try {
     await migrate(admin);
-    return await run(admin, app);
+    return await run(admin, app, target.href);
   } finally {
     await app.close();
     await admin.close();

@@ -1,6 +1,8 @@
-import type { Documents } from "@caderno/backend/documents";
-import type { ServerKeyring } from "@caderno/backend/identity";
-import { currentGrant, grantScopes, type Principal } from "@caderno/backend/integrations";
+import {
+  grantScopes,
+  type NotebookServices,
+  type Principal,
+} from "@caderno/backend/integrations";
 import {
   createMcpHandler,
   getOAuthProtectedResourceMetadataUrl,
@@ -9,22 +11,14 @@ import {
   OAuthErrorCode,
   requireBearerAuth,
 } from "@modelcontextprotocol/server";
-import type { SQL } from "bun";
-import { ExportJobs } from "./export-jobs";
+import { type ProbeConfig, tokenVerifier } from "../probe-auth";
+import { protectedResource } from "../resource";
 import { registerExports } from "./notebook-exports";
 import { registerReads } from "./notebook-reads";
 import { registerWrites } from "./notebook-writes";
-import { type ProbeConfig, tokenVerifier } from "./probe-auth";
-import { protectedResource } from "./resource";
 
-export function notebookMcp(
-  config: ProbeConfig,
-  db: SQL,
-  docs: Documents,
-  keys: ServerKeyring,
-) {
-  const exports = new ExportJobs(db, docs, keys);
-  exports.start();
+export function createNotebookMcp(config: ProbeConfig, services: NotebookServices) {
+  services.jobs.start();
   const oauth = tokenVerifier(config);
   const introspect = async (token: string) => {
     const auth = await oauth.verifyAccessToken(token);
@@ -58,7 +52,7 @@ export function notebookMcp(
   const verify = async (token: string) => {
     const auth = await introspect(token);
     const { principal } = auth;
-    const grant = await currentGrant(db, principal);
+    const grant = await services.currentGrant(principal);
     if (!grant?.scopes.length) {
       throw new OAuthError(
         OAuthErrorCode.InvalidToken,
@@ -82,9 +76,7 @@ export function notebookMcp(
       const token = authInfo.token;
       const { grant, principal } = await verify(token);
       const server = new McpServer({ name: "notebook", version: "1.0.0" });
-      const access = {
-        db,
-        docs,
+      const access = services.open({
         grant,
         principal,
         confirmToken: async (scope: string) => {
@@ -102,13 +94,13 @@ export function notebookMcp(
           if (current.grant.id !== grant.id || !current.grant.scopes.includes(scope)) {
             throw new Error("Access unavailable.");
           }
-          await db`INSERT INTO identity.audit_events(action,subject,outcome) VALUES('mcp-access',${grant.id},${scope})`;
+          await services.audit(grant.id, scope);
           return current.grant;
         },
-      };
+      });
       registerReads(server, access);
       registerWrites(server, access);
-      registerExports(server, access, exports);
+      registerExports(server, access);
       return server;
     },
     { maxRequestBodySize: 131_072, maxSubscriptions: 0 },
@@ -122,7 +114,7 @@ export function notebookMcp(
     app,
     close: async () => {
       await handler.close();
-      await exports.close();
+      await services.jobs.close();
     },
   };
 }

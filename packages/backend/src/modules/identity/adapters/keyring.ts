@@ -7,24 +7,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-export interface SecretContext {
-  ownerId: string;
-  objectId: string;
-  revision: number;
-  purpose: "totp" | "recovery" | "document" | "asset";
-}
-
-interface Packet {
-  iv: string;
-  data: string;
-}
-
-export interface Envelope {
-  version: 1;
-  keyId: string;
-  wrapped: Packet;
-  payload: Packet;
-}
+import type { Envelope, Packet, SecretContext } from "../domain/secrets";
 
 export interface KeyringConfig {
   activeKeyId: string;
@@ -165,6 +148,7 @@ export class ServerKeyring {
       dek.fill(0);
     }
   }
+
   rewrap(envelope: Envelope, context: SecretContext): Envelope {
     return { ...envelope, ...this.rewrapKey(envelope, context) };
   }

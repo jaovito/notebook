@@ -1,12 +1,9 @@
 import type { SQL } from "bun";
 import type { Envelope, ServerKeyring } from "../../identity/public";
-import { inspectPdf } from "./pdf";
+import type { FinalizeResult, UploadState } from "../domain/pdf-asset";
 import { guardTimeline } from "./timeline";
 
-export const assetLimit = 50 * 1024 * 1024;
-export class InvalidPdf extends Error {}
-type State = "pending" | "uploaded" | "finalized" | "conflict" | "missing";
-const sha256 = (bytes: Uint8Array) =>
+export const assetDigest = (bytes: Uint8Array) =>
   new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 
 export async function lockAsset(tx: SQL, ownerId: string, id: string) {
@@ -25,7 +22,7 @@ export class PdfAssets {
     id: string,
     digest: string,
     bytes: number,
-  ): Promise<State> {
+  ): Promise<UploadState> {
     const [row] = await tx<
       { digest: string; bytes: number; state: "pending" | "uploaded" | "finalized" }[]
     >`
@@ -46,7 +43,7 @@ export class PdfAssets {
     digest: string,
     bytes: number,
     timeline?: string,
-  ): Promise<State> {
+  ): Promise<UploadState> {
     return this.database.begin(async (tx) => {
       if (timeline) {
         await guardTimeline(tx, timeline);
@@ -62,34 +59,18 @@ export class PdfAssets {
     });
   }
 
-  async upload(
+  uploadState(owner: string, id: string, digest: string, byteLength: number) {
+    return this.state(this.database, owner, id, digest, byteLength);
+  }
+
+  async saveUpload(
     owner: string,
     id: string,
     bytes: Uint8Array<ArrayBuffer>,
+    digest: string,
+    pages: number,
     timeline?: string,
-  ): Promise<State> {
-    if (
-      bytes.byteLength === 0 ||
-      bytes.byteLength > assetLimit ||
-      new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
-    ) {
-      throw new InvalidPdf("Expected a PDF up to 50 MiB.");
-    }
-    const digest = sha256(bytes);
-    const state = await this.state(this.database, owner, id, digest, bytes.byteLength);
-    if (state !== "pending") {
-      return state;
-    }
-    let pages: number;
-
-    try {
-      pages = await inspectPdf(bytes);
-    } catch {
-      throw new InvalidPdf("This PDF could not be opened.");
-    }
-    if (pages < 1 || pages > 500) {
-      throw new InvalidPdf("PDFs must contain 1 to 500 pages.");
-    }
+  ): Promise<UploadState> {
     const envelope = this.keys.encrypt(bytes, {
       ownerId: owner,
       objectId: id,
@@ -112,11 +93,7 @@ export class PdfAssets {
     });
   }
 
-  async finalize(
-    owner: string,
-    id: string,
-    timeline?: string,
-  ): Promise<"stored" | "duplicate" | "missing" | "incomplete"> {
+  async finalize(owner: string, id: string, timeline?: string): Promise<FinalizeResult> {
     return this.database.begin(async (tx) => {
       if (timeline) {
         await guardTimeline(tx, timeline);
@@ -141,33 +118,6 @@ export class PdfAssets {
       await tx`DELETE FROM assets.uploads WHERE owner_id=${owner} AND asset_id=${id}`;
       return "stored";
     });
-  }
-
-  async put(
-    owner: string,
-    id: string,
-    bytes: Uint8Array<ArrayBuffer>,
-    timeline?: string,
-  ): Promise<"stored" | "duplicate" | "conflict"> {
-    if (bytes.byteLength < 1 || bytes.byteLength > assetLimit) {
-      throw new InvalidPdf("Expected a PDF up to 50 MiB.");
-    }
-    const state = await this.begin(owner, id, sha256(bytes), bytes.byteLength, timeline);
-    if (state === "conflict") {
-      return "conflict";
-    }
-    if (state === "finalized") {
-      return "duplicate";
-    }
-    const uploaded = await this.upload(owner, id, bytes, timeline);
-    if (uploaded === "finalized") {
-      return "duplicate";
-    }
-    if (uploaded !== "uploaded") {
-      return "conflict";
-    }
-    const finalized = await this.finalize(owner, id, timeline);
-    return finalized === "stored" || finalized === "duplicate" ? finalized : "conflict";
   }
 
   async collectExpired() {

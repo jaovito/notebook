@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { hashOptions } from "../../apps/api/src/identity/factors";
 import { challengeBody, csrfBody } from "../../apps/api/tests/identity-responses";
 import { testFactor } from "../../apps/api/tests/test-factor";
+import { hashOptions } from "../../packages/backend/src/modules/identity/public";
 import { createDocument } from "../../packages/document-model/src/index";
 import { cookiePair, ownerCredentials, withBrowserApi } from "./browser-api-fixture";
 

@@ -11,6 +11,7 @@
   "dependencies": {
     "@caderno/document-model": "workspace:*",
     "@napi-rs/canvas": "1.2.1",
+    "otpauth": "9.6.0",
     "pdfjs-dist": "6.5.438"
   }
 }

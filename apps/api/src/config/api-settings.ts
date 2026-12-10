@@ -51,3 +51,5 @@ export async function apiSettings(env: Environment) {
     probe,
   };
 }
+
+export type ApiSettings = Awaited<ReturnType<typeof apiSettings>>;

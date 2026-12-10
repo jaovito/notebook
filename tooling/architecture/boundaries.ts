@@ -46,6 +46,24 @@ function webDependency(from: string, to: string, specifier: string) {
   }
 }
 
+const transportFrameworks =
+  /^(?:react|react-dom|@modelcontextprotocol\/[^/]+|oauth4webapi|otpauth|pdfjs-dist|@napi-rs\/canvas)(?:\/|$)/;
+
+const databaseClients =
+  /^(?:bun$|bun:sql$|pg(?:\/|$)|postgres(?:\/|$)|drizzle-orm(?:\/|$)|@neondatabase\/serverless(?:\/|$)|@caderno\/backend\/runtime\/database$)/;
+
+function transportDependency(from: string, specifier: string) {
+  if (
+    from.startsWith("apps/api/src/") &&
+    !from.startsWith("apps/api/src/composition/") &&
+    !from.endsWith("/composition.ts") &&
+    from !== "apps/api/src/main.ts" &&
+    databaseClients.test(specifier)
+  ) {
+    return "Wire database clients in API composition and inject a port into the transport.";
+  }
+}
+
 function backendDependency(from: string, to: string, serverImport: boolean) {
   const source = backendModule.exec(from);
   if (!source) {
@@ -70,8 +88,11 @@ function backendDependency(from: string, to: string, serverImport: boolean) {
     ) {
       return "Domain code cannot depend on an outer layer.";
     }
-    if (target?.[2] === "composition.ts") {
-      return "Composition wires the inner layers and must stay outside them.";
+    if (
+      target?.[2] === "composition.ts" ||
+      (target?.[1] === source[1] && target?.[2] === "public.ts")
+    ) {
+      return "Inner layers cannot import their own public entry point or composition.";
     }
   }
   if (target && target[1] !== source[1] && target[2] !== "public.ts") {
@@ -104,10 +125,7 @@ export function boundaryViolation(from: string, to: string, specifier: string) {
 
   return (
     webDependency(from, to, specifier) ??
-    backendDependency(
-      from,
-      to,
-      serverImport || /^(?:react|react-dom)(?:\/|$)/.test(specifier),
-    )
+    transportDependency(from, specifier) ??
+    backendDependency(from, to, serverImport || transportFrameworks.test(specifier))
   );
 }

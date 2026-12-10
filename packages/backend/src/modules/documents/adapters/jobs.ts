@@ -2,7 +2,8 @@ import type { NotebookPage } from "@caderno/document-model";
 import type { SQL } from "bun";
 import type { Envelope, ServerKeyring } from "../../identity/public";
 import type { PdfAssets } from "./assets";
-import { jobChannel, type Records, rendererVersion } from "./records";
+import { previewContext, rendererVersion } from "./preview-format";
+import type { Records } from "./records";
 import { renderPreview } from "./render";
 
 export interface PreviewJob {
@@ -14,21 +15,6 @@ export interface PreviewJob {
   page_index: number;
   lease_token: string;
 }
-export function previewContext(
-  ownerId: string,
-  documentId: string,
-  revision: number,
-  pageIndex: number,
-  renderer: number,
-) {
-  return {
-    ownerId,
-    objectId: JSON.stringify(["preview", documentId, pageIndex, renderer]),
-    revision,
-    purpose: "asset" as const,
-  };
-}
-
 export class PreviewJobs {
   constructor(
     private readonly database: SQL,
@@ -38,6 +24,7 @@ export class PreviewJobs {
   ) {}
 
   private nextCleanup = 0;
+
   async dispatch() {
     if (Date.now() >= this.nextCleanup) {
       await this.assets.collectExpired();
@@ -201,49 +188,5 @@ export class PreviewJobs {
       previewContext(ownerId, documentId, revision, index, rendererVersion),
     );
     return { status: "ready", bytes } as const;
-  }
-}
-
-export class JobConsumer {
-  private stopped = true;
-  private running: Promise<void> | undefined;
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private subscription: Promise<SQL.ListenSubscription | undefined> | undefined;
-
-  constructor(private readonly jobs: PreviewJobs) {}
-
-  start(listener: SQL) {
-    if (!this.stopped) {
-      return;
-    }
-    this.stopped = false;
-    const wake = () => {
-      if (!this.stopped && !this.running) {
-        this.running = this.drain()
-          .catch(() => {
-            console.error("Background preview queue unavailable.");
-          })
-          .finally(() => {
-            this.running = undefined;
-          });
-      }
-    };
-    this.timer = setInterval(wake, 5000);
-    this.subscription = listener.listen(jobChannel, wake, wake).catch(() => undefined);
-    wake();
-  }
-
-  private async drain() {
-    await this.jobs.dispatch();
-    while (!this.stopped && (await this.jobs.processOne())) {
-      // The next claim starts after the previous render releases its CPU and memory.
-    }
-  }
-
-  async close() {
-    this.stopped = true;
-    clearInterval(this.timer);
-    await (await this.subscription)?.unlisten();
-    await this.running;
   }
 }

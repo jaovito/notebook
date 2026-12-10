@@ -31,6 +31,7 @@ export function inspectSource(file: string, text: string) {
 
   const imports: ImportReference[] = [];
   const unsafeCalls: number[] = [];
+  const sqlStatements: number[] = [];
   function add(specifier: string | null | undefined, start: number) {
     if (specifier == null) {
       throw new Error(
@@ -41,6 +42,16 @@ export function inspectSource(file: string, text: string) {
   }
 
   new Visitor({
+    TaggedTemplateExpression({ quasi, start }) {
+      const firstPart = quasi.quasis[0]?.value.raw ?? "";
+      if (
+        /^\s*(?:select|with|insert\s+into|update|delete\s+from|notify|listen)\b/i.test(
+          firstPart,
+        )
+      ) {
+        sqlStatements.push(start);
+      }
+    },
     ImportDeclaration({ source }) {
       add(source.value, source.start);
     },
@@ -71,5 +82,5 @@ export function inspectSource(file: string, text: string) {
     },
   }).visit(parsed.program);
 
-  return { imports, unsafeCalls };
+  return { imports, unsafeCalls, sqlStatements };
 }

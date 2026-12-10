@@ -13,13 +13,15 @@ import { appRolePassword } from "../../../apps/api/src/config/environment";
 import { createDocumentRoutes } from "../../../apps/api/src/documents/routes";
 import { createHealthApp } from "../../../apps/api/src/health";
 import { browserAuth } from "../../../apps/api/src/identity/routes";
-import { createIdentity } from "../../../apps/api/src/identity/service";
-import { grantRoutes } from "../../../apps/api/src/integrations/grant-routes";
+import { grantRoutes } from "../../../apps/api/src/integrations/composition";
 import {
   createDocuments,
   rotateTimeline,
 } from "../../../packages/backend/src/modules/documents/public";
-import { ServerKeyring } from "../../../packages/backend/src/modules/identity/public";
+import {
+  createIdentity,
+  ServerKeyring,
+} from "../../../packages/backend/src/modules/identity/public";
 
 interface ServerFixture {
   origin: string;

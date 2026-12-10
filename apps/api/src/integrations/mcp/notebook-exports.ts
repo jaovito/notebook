@@ -1,14 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { ExportJobs } from "./export-jobs";
 import { type NotebookAccess, result } from "./notebook-access";
 
-export function registerExports(
-  server: McpServer,
-  access: NotebookAccess,
-  jobs: ExportJobs,
-) {
-  const { docs, grant, principal, refresh } = access;
+export function registerExports(server: McpServer, access: NotebookAccess) {
+  const { exports, grant } = access;
   const scope = "notes:export";
   if (!grant.scopes.includes(scope)) {
     return;
@@ -33,25 +28,8 @@ export function registerExports(
       }),
     },
     async ({ noteId, revision }) => {
-      const record = await docs.readScoped(
-        grant.ownerId,
-        noteId,
-        grant.notebookIds,
-        revision,
-      );
-      if (!record || record.document.trashed) {
-        return unavailable();
-      }
-      const job = await jobs.request(principal, grant.id, noteId, revision);
-      await refresh(scope);
-      return job
-        ? result({
-            jobId: job.id,
-            status: job.state,
-            sourceRevision: job.revision,
-            expiresAt: job.expires_at.toISOString(),
-          })
-        : unavailable();
+      const job = await exports.request(noteId, revision);
+      return job ? result(job) : unavailable();
     },
   );
   server.registerTool(
@@ -66,33 +44,11 @@ export function registerExports(
       }),
     },
     async ({ jobId, chunkIndex }) => {
-      const artifact = await jobs.load(grant.id, jobId, chunkIndex);
+      const artifact = await exports.load(jobId, chunkIndex);
       if (!artifact) {
         return unavailable();
       }
-      const { job, bytes } = artifact;
-      await refresh(scope);
-      if (
-        job.expires_at.getTime() <= Date.now() ||
-        !(await docs.readScoped(
-          grant.ownerId,
-          job.document_id,
-          grant.notebookIds,
-          job.revision,
-        ))
-      ) {
-        return unavailable();
-      }
-      const metadata = {
-        jobId,
-        status: job.state,
-        sourceRevision: job.revision,
-        expiresAt: job.expires_at.toISOString(),
-        contentType: "application/json",
-        chunkCount: job.chunk_count,
-        byteLength: job.total_bytes,
-        sha256: job.digest,
-      };
+      const { metadata, bytes } = artifact;
       if (!bytes) {
         return result(metadata);
       }

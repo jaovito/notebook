@@ -29,6 +29,7 @@ export class HashSlots {
       this.waiting.add(admit);
     });
   }
+
   leave() {
     const next = this.waiting.values().next().value;
     if (next) {

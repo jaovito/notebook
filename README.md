@@ -55,7 +55,8 @@ bun --bun playwright install chromium webkit
 bun run test:e2e
 ```
 
-- `bun run check` runs Biome, the callback-spacing and module-boundary checks, design-token checks, TypeScript, the production build, and unit tests.
+- `bun run check` runs Biome, the statement-spacing and module-boundary checks, design-token checks, TypeScript, the production build, and unit tests.
+- `bun run lint:fix` formats code and inserts missing blank lines between statement stages.
 - `bun run test:integration` uses PostgreSQL. The HTTP suite exercises the API over loopback, including authentication, account isolation, session expiry, input handling and sign-in limits. Backup and restore drills require Docker and GnuPG.
 - `bun run test:api` runs just the live HTTP regression suite against a disposable database.
 - `bun run test:e2e` starts the stack and runs the Chromium and WebKit journeys. They cover offline saves, PDF round trips, concurrent writing and sync, and vault transfers. On Linux, install the browsers with `--with-deps`.
@@ -66,11 +67,13 @@ bun run test:e2e
 | Path | Responsibility |
 | --- | --- |
 | `apps/web` | React/Vite app, writing surface, service worker and installable assets |
-| `apps/api` | Hono HTTP API and background jobs in the same process |
+| `apps/api/src` | HTTP and MCP input adapters, request schemas, and process composition |
 | `apps/api/db` | SQL migrations, bootstrap, seeding, and operator commands |
-| `packages/backend` | Use cases and PostgreSQL adapters using parameterized Bun SQL |
+| `packages/backend/src/modules` | Identity, documents, and integrations domain models, use cases, ports, and adapters |
 | `packages/document-model`, `packages/local-data` | Shared document schema, rendering, encrypted persistence, transfer and sync |
 | `tests/integration`, `tests/e2e` | Database, API and browser regression suites |
+
+Each backend module keeps business policies in `domain/`, workflows and their required interfaces in `application/`, and PostgreSQL and platform services in `adapters/`. A module’s `composition.ts` wires its dependencies and `public.ts` exposes its entry points. The API starts background jobs in the same process. Run `bun run check:boundaries` to check dependency direction.
 
 ## Contributing and operating
 

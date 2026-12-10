@@ -79,9 +79,9 @@ export async function checkArchitecture(directory: string) {
     const dependencies = new Set<string>();
     graph.set(file, dependencies);
     try {
-      const { imports, unsafeCalls } = inspectSource(file, code);
-      errors.push(...unsafeSqlViolations(file, code, unsafeCalls));
-      for (const { specifier, start } of imports) {
+      const source = inspectSource(file, code);
+      errors.push(...sqlViolations(file, code, source));
+      for (const { specifier, start } of source.imports) {
         const target = resolveTarget(specifier, absolutePath, root);
         const issue =
           boundaryViolation(file, target, specifier) ??
@@ -102,14 +102,32 @@ export async function checkArchitecture(directory: string) {
   return [...errors, ...checkCycles(graph)];
 }
 
-function unsafeSqlViolations(file: string, code: string, calls: number[]) {
+function sqlViolations(
+  file: string,
+  code: string,
+  source: ReturnType<typeof inspectSource>,
+) {
   if (!file.startsWith("apps/api/src/") && !file.startsWith("packages/backend/src/")) {
     return [];
   }
-  return calls.map((start) => {
-    const line = code.slice(0, start).split("\n").length;
-    return `${file}:${line}: Use parameterized SQL tagged templates in request-serving code. Direct .unsafe() calls are forbidden.`;
-  });
+  const location = (start: number) =>
+    `${file}:${code.slice(0, start).split("\n").length}`;
+
+  const errors = source.unsafeCalls.map(
+    (start) =>
+      `${location(start)}: Use parameterized SQL tagged templates in request-serving code. Direct .unsafe() calls are forbidden.`,
+  );
+  if (
+    file.startsWith("apps/api/src/") ||
+    /^packages\/backend\/src\/modules\/[^/]+\/(?:domain|application)\//.test(file)
+  ) {
+    for (const start of source.sqlStatements) {
+      errors.push(
+        `${location(start)}: Move database queries to a backend persistence adapter.`,
+      );
+    }
+  }
+  return errors;
 }
 
 function workspaceViolation(source: string, target: string, specifier: string) {

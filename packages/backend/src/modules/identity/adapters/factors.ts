@@ -1,13 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { Envelope, ServerKeyring } from "@caderno/backend/identity";
-import type { SQL } from "bun";
 import { Secret, TOTP } from "otpauth";
-
-export const hashOptions = {
-  algorithm: "argon2id",
-  memoryCost: 65_536,
-  timeCost: 3,
-} as const;
+import type { Envelope } from "../domain/secrets";
+import type { ServerKeyring } from "./keyring";
 
 export function opaqueToken(): string {
   return randomBytes(32).toString("base64url");
@@ -67,17 +61,6 @@ export function enrollment(
   });
 
   return { factor, codes, uri: otp(secret, login).toString() };
-}
-
-export async function insertCodes(
-  tx: SQL,
-  ownerId: string,
-  bundle: ReturnType<typeof enrollment>,
-) {
-  for (const row of bundle.codes) {
-    await tx`INSERT INTO identity.recovery_codes(id,owner_id,set_id,version,envelope,verifier,key_id)
-      VALUES (${row.id},${ownerId},${row.setId},${row.version},${JSON.stringify(row.envelope)}::text::jsonb,${row.verifier},${row.keyId})`;
-  }
 }
 
 export function acceptedStep(

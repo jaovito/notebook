@@ -2,6 +2,9 @@ import { open } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import {
+  enrollment,
+  hashOptions,
+  insertCodes,
   normalizeLogin,
   permittedPassword,
   type ServerKeyring,
@@ -9,7 +12,6 @@ import {
 import type { SQL } from "bun";
 import { z } from "zod";
 import { loadKeyring } from "../src/identity/config";
-import { enrollment, hashOptions, insertCodes } from "../src/identity/factors";
 import { migrationUrl, withDatabase } from "./connection";
 
 type Secrets = { totpUri: string; recoveryCodes: string[] };

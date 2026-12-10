@@ -125,7 +125,6 @@ test("request-serving modules use parameterized SQL tagged templates", async () 
       "const sample = 7;",
       'void connection.unsafe<{ sample: number }[]>("SELECT 1");',
       'void connection?.["unsafe"]?.("SELECT 1");',
-      `void connection\`SELECT \${sample}::int\`;`,
     ].join("\n"),
     "packages/backend/src/records.ts":
       'export const read = () => pool.primary.unsafe("SELECT 1");',
@@ -157,4 +156,26 @@ test("cycles, computed module paths and unexported workspace subpaths fail", asy
   expect(messages).toContain("Import cycle");
   expect(messages).toContain("literal module specifier");
   expect(messages).toContain("Unresolved project import");
+});
+
+test("HTTP adapters and use cases delegate persistence and keep transport frameworks outside the core", async () => {
+  const errors = await inspect({
+    "apps/api/src/documents/routes.ts": 'import type { SQL } from "bun";',
+    "apps/api/src/composition/api.ts": 'import type { SQL } from "bun";',
+    "packages/backend/src/modules/documents/public.ts": "export const marker = true;",
+    "packages/backend/src/modules/documents/application/sync.ts": [
+      'import { marker } from "../public";',
+      'import type { Hono } from "hono";',
+      "const row = await db`SELECT id FROM records`;",
+    ].join("\n"),
+    "packages/backend/src/modules/documents/adapters/records.ts":
+      "const row = await db`SELECT id FROM records`;",
+  });
+
+  expect(errors).toHaveLength(4);
+  const messages = errors.join("\n");
+  expect(messages).toContain("inject a port into the transport");
+  expect(messages).toContain("own public entry point");
+  expect(messages).toContain("access infrastructure through ports");
+  expect(messages).toContain("Move database queries");
 });

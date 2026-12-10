@@ -1,5 +1,5 @@
-import type { ServerKeyring } from "@caderno/backend/identity";
 import type { SQL } from "bun";
+import type { AttemptRepository } from "../../application/repositories";
 
 async function consume(tx: SQL, bucket: string, seconds: number, limit: number) {
   const rows = await tx`INSERT INTO identity.admission AS a(bucket,expires_at,requests)
@@ -11,17 +11,8 @@ async function consume(tx: SQL, bucket: string, seconds: number, limit: number) 
   return rows.length > 0;
 }
 
-export async function admit(
-  db: SQL,
-  keys: ServerKeyring,
-  ip: string,
-  loginKey: string,
-  recovery: boolean,
-) {
-  const source = keys.mac("guard", ["address", ip], keys.indexKeyId);
-  const subject = keys.mac("guard", ["login", loginKey], keys.indexKeyId);
-
-  const ok = await db.begin(async (tx) => {
+export async function admit(db: SQL, source: string, subject: string, recovery: boolean) {
+  return db.begin(async (tx) => {
     if (!(await consume(tx, "global", 60, 60))) {
       return false;
     }
@@ -37,10 +28,9 @@ export async function admit(
     }
     return true;
   });
-  return ok ? subject : undefined;
 }
 
-export async function reserveLogin(tx: SQL, subject: string) {
+async function reserveLogin(tx: SQL, subject: string) {
   await tx`INSERT INTO identity.login_guards(subject) VALUES (${subject}) ON CONFLICT DO NOTHING`;
   const lease = crypto.randomUUID();
   const rows =
@@ -50,7 +40,7 @@ export async function reserveLogin(tx: SQL, subject: string) {
   return rows.length ? lease : undefined;
 }
 
-export async function recordFailure(tx: SQL, subject: string) {
+async function recordFailure(tx: SQL, subject: string) {
   const [row] = await tx<{ failures: number; level: number }[]>`
     UPDATE identity.login_guards SET
       level=CASE WHEN last_failure<now()-interval '24 hours' THEN 0 ELSE level END,
@@ -68,4 +58,28 @@ export async function recordFailure(tx: SQL, subject: string) {
 
 export async function audit(tx: SQL, action: string, subject: string, outcome: string) {
   await tx`INSERT INTO identity.audit_events(action,subject,outcome) VALUES (${action},${subject},${outcome})`;
+}
+
+export function attemptRepository(tx: SQL): AttemptRepository {
+  return {
+    reserve: (subject) => reserveLogin(tx, subject),
+    async release(subject, lease) {
+      const rows =
+        await tx`UPDATE identity.login_guards SET lease=NULL,lease_until=NULL WHERE subject=${subject}
+        AND lease=${lease} AND lease_until>clock_timestamp() AND (locked_until IS NULL OR locked_until<=now()) RETURNING subject`;
+      return rows.length > 0;
+    },
+
+    async factorClock(subject) {
+      await tx`INSERT INTO identity.login_guards(subject) VALUES (${subject}) ON CONFLICT DO NOTHING`;
+      const [guard] = await tx<{ allowed: boolean; clock: number }[]>`
+        SELECT (locked_until IS NULL OR locked_until<=now()) AS allowed,extract(epoch FROM clock_timestamp())::double precision*1000 AS clock
+        FROM identity.login_guards WHERE subject=${subject} FOR UPDATE`;
+      return guard?.allowed ? guard.clock : undefined;
+    },
+    fail: (subject) => recordFailure(tx, subject),
+    async clear(subject) {
+      await tx`DELETE FROM identity.login_guards WHERE subject=${subject}`;
+    },
+  };
 }

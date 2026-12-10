@@ -2,17 +2,18 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { provisionOwner } from "../../apps/api/db/provision-owner";
 import { createHealthApp } from "../../apps/api/src/health";
-import { digest } from "../../apps/api/src/identity/factors";
 import { browserAuth } from "../../apps/api/src/identity/routes";
-import { createIdentity } from "../../apps/api/src/identity/service";
-import { grantRoutes } from "../../apps/api/src/integrations/grant-routes";
-import { notebookMcp } from "../../apps/api/src/integrations/notebook-mcp";
+import { grantRoutes, notebookMcp } from "../../apps/api/src/integrations/composition";
 import { probeClient } from "../../apps/api/tests/probe-client";
 import { startFixtureIssuer } from "../../apps/api/tests/probe-provider";
 import { temporaryDatabase } from "../../apps/api/tests/temporary-database";
 import { testFactor } from "../../apps/api/tests/test-factor";
 import { createDocuments } from "../../packages/backend/src/modules/documents/public";
-import { ServerKeyring } from "../../packages/backend/src/modules/identity/public";
+import {
+  createIdentity,
+  digest,
+  ServerKeyring,
+} from "../../packages/backend/src/modules/identity/public";
 import { grantScopes } from "../../packages/backend/src/modules/integrations/public";
 import { createDocument } from "../../packages/document-model/src/index";
 import { samplePdf } from "./document-fixture";
