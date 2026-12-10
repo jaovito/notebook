@@ -11,7 +11,9 @@ export function addStudyFeedback({ change }: Pick<ScopedMutations, "change">) {
           id: input.operationId,
           title: "Study feedback",
           strokes: [],
-          texts: [{ id: input.operationId, x: 40, y: 64, text: input.feedback }],
+          texts: [
+            { id: input.operationId, x: 40, y: 64, text: input.feedback, wrap: true },
+          ],
         },
       ],
     }));

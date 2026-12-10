@@ -93,12 +93,6 @@ export function App() {
         vault={vault}
         item={item}
         page={page}
-        onChange={(change) =>
-          library.save({
-            ...item,
-            pages: item.pages.map((entry) => (entry.id === change.id ? change : entry)),
-          })
-        }
         onClose={() => setSelection(null)}
         saveStatus={library.status}
         syncStatus={library.syncStatus}

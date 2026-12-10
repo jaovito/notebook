@@ -17,6 +17,7 @@ export function appendNoteBlocks({ change }: Pick<ScopedMutations, "change">) {
           ...input.blocks.map((block, index) => ({
             ...block,
             id: `${input.operationId}-${index}`,
+            wrap: true as const,
           })),
         ],
       })),

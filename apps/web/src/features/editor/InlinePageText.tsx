@@ -1,6 +1,8 @@
 import {
   defaultTextColor,
   type PageSize,
+  pageTextTop,
+  ruledLineHeight,
   textLineHeight,
   textWidth,
 } from "@notebook/document-model/render";
@@ -58,9 +60,9 @@ export function useInlineText(
 
 type TextEditor = ReturnType<typeof useInlineText>;
 
-function fitField(field: HTMLTextAreaElement) {
+function fitField(field: HTMLTextAreaElement, lineHeight: number) {
   field.style.height = "0";
-  field.style.height = `${Math.max(textLineHeight, field.scrollHeight)}px`;
+  field.style.height = `${Math.max(lineHeight, field.scrollHeight)}px`;
 }
 
 export function TextActions({ onExit }: { onExit: (accept: boolean) => void }) {
@@ -88,6 +90,7 @@ interface Props {
   texts: readonly TextBlock[];
   size: PageSize;
   color: string | undefined;
+  ruled: boolean;
   editor: TextEditor;
   enabled: boolean;
   onExit: (accept: boolean) => void;
@@ -98,28 +101,31 @@ export function InlinePageText({
   texts,
   size,
   color,
+  ruled,
   editor,
   enabled,
   onExit,
   onReveal,
 }: Props) {
   const { draft, field, open, finish } = editor;
+  const lineHeight = ruled ? ruledLineHeight : textLineHeight;
+  const draftTop = draft ? pageTextTop(draft.y, ruled) : 0;
 
   useLayoutEffect(() => {
     const input = field.current;
     if (!draft || !input) {
       return;
     }
-    fitField(input);
+    fitField(input, lineHeight);
     const viewport = window.visualViewport;
-    const reveal = () => onReveal({ x: draft.x, y: draft.y + textLineHeight / 2 });
+    const reveal = () => onReveal({ x: draft.x, y: draftTop + lineHeight / 2 });
     reveal();
     viewport?.addEventListener("resize", reveal);
     return () => viewport?.removeEventListener("resize", reveal);
-  }, [draft, field, onReveal]);
+  }, [draft, draftTop, field, lineHeight, onReveal]);
 
   if (!enabled) {
-    return <PageText texts={texts} size={size} color={color} />;
+    return <PageText texts={texts} size={size} color={color} ruled={ruled} />;
   }
 
   return (
@@ -128,6 +134,7 @@ export function InlinePageText({
         texts={draft ? texts.filter((block) => block.id !== draft.id) : texts}
         size={size}
         color={color}
+        ruled={ruled}
       />
       <button
         type="button"
@@ -139,7 +146,7 @@ export function InlinePageText({
           open({
             id: crypto.randomUUID(),
             x: bounded(point.offsetX, 0, Math.max(0, size.width - 48)),
-            y: bounded(point.offsetY, 0, Math.max(0, size.height - textLineHeight)),
+            y: bounded(point.offsetY, 0, Math.max(0, size.height - lineHeight)),
             text: "",
             wrap: true,
           });
@@ -152,11 +159,11 @@ export function InlinePageText({
               key={block.id}
               type="button"
               className="nb-text-hit"
-              data-wrap={block.wrap}
               aria-label={`Edit text: ${block.text.slice(0, 80)}`}
               style={{
                 left: block.x,
-                top: block.y,
+                top: pageTextTop(block.y, ruled),
+                lineHeight: `${lineHeight}px`,
                 maxWidth: textWidth(block, size),
               }}
               onClick={() => open(block)}
@@ -174,15 +181,16 @@ export function InlinePageText({
           defaultValue={draft.text}
           maxLength={Math.max(4000, draft.text.length)}
           rows={1}
-          wrap={draft.wrap ? "soft" : "off"}
+          wrap="soft"
           style={{
             left: draft.x,
-            top: draft.y,
+            top: draftTop,
             color: color ?? defaultTextColor,
             width: textWidth(draft, size),
-            maxHeight: Math.max(textLineHeight, size.height - draft.y),
+            lineHeight: `${lineHeight}px`,
+            maxHeight: Math.max(lineHeight, size.height - draftTop),
           }}
-          onInput={(event) => fitField(event.currentTarget)}
+          onInput={(event) => fitField(event.currentTarget, lineHeight)}
           onBlur={(event) => {
             if (
               !(

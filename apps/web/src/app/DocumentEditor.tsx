@@ -1,16 +1,17 @@
 import { EditorPage } from "@features/editor";
 import { DocumentHistory } from "@features/library";
 import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
+import { pageTextFont } from "@notebook/document-model/render";
 import type { Vault } from "@shared/local-data";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { exportDocumentPdf } from "./document-files";
+import { studyPages } from "./study-pages";
 
 interface Props {
   item: NotebookDocument;
   page: NotebookPage;
   vault: Vault;
   onClose: () => void;
-  onChange: (page: NotebookPage) => void;
   saveStatus: string;
   syncStatus: string;
   signedIn: boolean;
@@ -27,7 +28,6 @@ export function DocumentEditor({
   page,
   vault,
   onClose,
-  onChange,
   saveStatus,
   syncStatus,
   signedIn,
@@ -36,8 +36,25 @@ export function DocumentEditor({
 }: Props) {
   const [background, setBackground] = useState<Background | null>(null);
   const [error, setError] = useState("");
+  const [continuation, setContinuation] = useState<string>();
+  const [fontReady, setFontReady] = useState(() => document.fonts.check(pageTextFont));
+  const pages = useMemo(
+    () => (fontReady ? studyPages(item.pages) : item.pages),
+    [item.pages, fontReady],
+  );
+
+  const visible = pages.find((entry) => entry.id === (continuation ?? page.id)) ?? page;
   const id = item.pdfAssetId;
   const index = page.pdfPageIndex;
+
+  useEffect(() => {
+    if (!fontReady) {
+      void document.fonts.load(pageTextFont).then(
+        () => setFontReady(true),
+        () => setFontReady(true),
+      );
+    }
+  }, [fontReady]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,10 +108,17 @@ export function DocumentEditor({
   }
   return (
     <EditorPage
-      page={page}
+      page={visible}
       documentTitle={item.title}
-      pages={item.pages}
-      onSelectPage={onSelectPage}
+      pages={pages}
+      onSelectPage={(pageId) => {
+        if (item.pages.some((entry) => entry.id === pageId)) {
+          setContinuation(undefined);
+          onSelectPage(pageId);
+        } else {
+          setContinuation(pageId);
+        }
+      }}
       inspector={
         <>
           <section className="nb-inspector-card">
@@ -110,7 +134,12 @@ export function DocumentEditor({
           </section>
         </>
       }
-      onChange={onChange}
+      onChange={(change) =>
+        saveDocument({
+          ...item,
+          pages: pages.map((entry) => (entry.id === change.id ? change : entry)),
+        })
+      }
       onClose={onClose}
       saveStatus={saveStatus}
       error={error}
@@ -118,7 +147,7 @@ export function DocumentEditor({
         ? { backgroundImageUrl: background.url, pageSize: background.size }
         : {})}
       onExportPdf={() => {
-        void exportDocumentPdf(item, vault).catch((reason: unknown) =>
+        void exportDocumentPdf({ ...item, pages }, vault).catch((reason: unknown) =>
           setError(reason instanceof Error ? reason.message : "PDF export failed."),
         );
       }}

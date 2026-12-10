@@ -1,6 +1,8 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { createDocument } from "../../packages/document-model/src/index";
 
+import { unlock } from "./support/browser-vault";
 import { download } from "./support/download";
 
 interface Point {
@@ -39,6 +41,25 @@ function pointer(
     clientX: point.x,
     clientY: point.y,
   });
+}
+
+async function importStudyGuide(page: Page, body: string) {
+  const fixture = createDocument("Imported study guide", "Study notes");
+  const first = fixture.pages[0];
+  if (!first) {
+    throw new Error("Missing fixture page.");
+  }
+  first.texts.push({ id: first.id, x: 40, y: 64, text: body });
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await unlock(page);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "guide.notebook.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: 1, document: fixture })),
+  });
+  await page.getByRole("button", { name: /^Imported study guide,/ }).click();
+  await expect(page.getByTestId("page-text-canvas")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -154,7 +175,9 @@ test("page taps place editable text in paper coordinates through zoom and rotati
     y: Number.parseFloat(field.style.top),
   }));
   expect(Math.abs(position.x - point.paper.x)).toBeLessThan(2);
-  expect(Math.abs(position.y - point.paper.y)).toBeLessThan(2);
+  const rowCenter = position.y + 16;
+  expect(position.y % 32).toBe(0);
+  expect(Math.abs(rowCenter - point.paper.y)).toBeLessThan(18);
   await text.fill("Initial text");
   await text.press("Control+Enter");
   await expect(canvas).toHaveAttribute("data-text-count", "1");
@@ -175,7 +198,7 @@ test("page taps place editable text in paper coordinates through zoom and rotati
   await expect(existing).toHaveCount(1);
 });
 
-test("wrapped typing stays multiline after leaving the field and editable as the original paragraph", async ({
+test("wrapped typing follows the ruled rows after leaving the field", async ({
   page,
 }) => {
   const keyboard = page.getByRole("button", { name: "Keyboard", exact: true });
@@ -184,8 +207,14 @@ test("wrapped typing stays multiline after leaving the field and editable as the
   await page.getByRole("button", { name: "Place text on page" }).press("Enter");
   const paragraph = "Notebook paragraphs follow the ruled page across lines. ".repeat(8);
   await text.fill(paragraph);
-  const fieldHeight = await text.evaluate((field) => field.clientHeight);
-  expect(fieldHeight).toBeGreaterThan(52);
+  const field = await text.evaluate((element) => ({
+    height: element.clientHeight,
+    lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+    top: Number.parseFloat(element.style.top),
+  }));
+  expect(field.lineHeight).toBe(32);
+  expect(field.top).toBe(64);
+  expect(field.height).toBeGreaterThan(64);
   await page.getByRole("button", { name: "Done", exact: true }).click();
   const layer = page.getByTestId("page-text-canvas");
 
@@ -204,11 +233,160 @@ test("wrapped typing stays multiline after leaving the field and editable as the
     }
     return 0;
   });
-  expect(bottom).toBeGreaterThan(84 + fieldHeight - 26);
-  expect(bottom).toBeLessThanOrEqual(84 + fieldHeight);
+  expect(bottom).toBeGreaterThan(field.top + field.height - field.lineHeight);
+  expect(bottom).toBeLessThan(field.top + field.height - 1);
   await keyboard.click();
   await page.getByRole("button", { name: /^Edit text:/ }).click();
   await expect(text).toHaveValue(paragraph);
+});
+
+test("typed lines and blank lines stay between the rules after saving", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: "Place text on page" }).press("Enter");
+  const text = page.getByRole("textbox", { name: "Page text" });
+  await text.fill("AAAA\nAAAA\n\nAAAA");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+
+  const paintedRows = await page.getByTestId("page-text-canvas").evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Missing text layer.");
+    }
+
+    const scale = canvas.width / 768;
+    const width = Math.ceil(80 * scale);
+    const height = Math.ceil(224 * scale);
+    const pixels = context.getImageData(Math.floor(50 * scale), 0, width, height).data;
+    const rows = new Set<number>();
+
+    const bytesPerRow = width * 4;
+    for (let y = 0; y < height; y += 1) {
+      const row = pixels.subarray(y * bytesPerRow, (y + 1) * bytesPerRow);
+      if (!row.some((value, index) => index % 4 === 3 && value > 0)) {
+        continue;
+      }
+
+      const paperY = y / scale;
+      if (paperY % 32 < 1 || paperY % 32 >= 31) {
+        throw new Error(`Text intersects the rule at paper y=${paperY}.`);
+      }
+
+      rows.add(Math.floor(paperY / 32));
+    }
+
+    return Array.from(rows);
+  });
+  expect(paintedRows).toEqual([2, 3, 5]);
+});
+
+test("an existing study note wraps at full font width, even without a wrap flag", async ({
+  page,
+}) => {
+  const body = [
+    "WIDE",
+    `WIDE ${"Notebook study material should be readable. ".repeat(8)}`,
+    "",
+    "M".repeat(85),
+  ].join("\n");
+
+  await importStudyGuide(page, body);
+  const layer = page.getByTestId("page-text-canvas");
+
+  const layout = await layer.evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Missing text layer.");
+    }
+    const scale = canvas.width / 768;
+    const width = Math.round(47 * scale);
+    const height = Math.round(32 * scale);
+    const prefix = (row: number) =>
+      context.getImageData(Math.round(40 * scale), row * height, width, height).data;
+
+    const first = prefix(2);
+    const second = prefix(3);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const rows = new Set<number>();
+
+    let right = 0;
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (!pixels[index]) {
+        continue;
+      }
+      const pixel = (index - 3) / 4;
+      rows.add(Math.floor(pixel / (canvas.width * height)));
+      right = Math.max(right, (pixel % canvas.width) / scale);
+    }
+
+    return {
+      prefixMatches: first.every((channel, index) => channel === second[index]),
+      rows: [...rows],
+      right,
+    };
+  });
+  expect(layout.rows.length).toBeGreaterThan(7);
+  expect(layout.prefixMatches).toBe(true);
+  expect(layout.right).toBeLessThanOrEqual(745);
+
+  await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+  await page.getByRole("button", { name: /^Edit text: WIDE/ }).click();
+  const field = page.getByRole("textbox", { name: "Page text" });
+  await expect(field).toHaveCSS("font-size", "18px");
+  await expect(field).toHaveAttribute("wrap", "soft");
+  await expect(field).toHaveValue(body);
+});
+
+test("long study notes expose their remaining text without changing the editable copy", async ({
+  page,
+}) => {
+  const marker = "W".repeat(30);
+  const body = `${"I\n".repeat(44)}${marker}`;
+  await importStudyGuide(page, body);
+
+  const layer = page.getByTestId("page-text-canvas");
+  const hasFinalMarker = () =>
+    layer.evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("Missing text layer.");
+      }
+      const left = Math.floor(canvas.width / 2);
+      const pixels = context.getImageData(left, 0, canvas.width - left, canvas.height);
+      return pixels.data.some((channel, index) => index % 4 === 3 && channel > 0);
+    });
+
+  expect(await hasFinalMarker()).toBe(false);
+  const pageList = page.getByRole("navigation", { name: "Select page" });
+  if (!(await pageList.isVisible())) {
+    await page.getByRole("button", { name: "Document pages", exact: true }).click();
+  }
+  await pageList.getByRole("button", { name: /2 · Page 1 \(continued\)/ }).click();
+  await expect(page.getByRole("heading", { name: "Page 1 (continued)" })).toBeVisible();
+  await expect.poll(hasFinalMarker).toBe(true);
+
+  const pdf = await download(page, "Export PDF");
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  const guide = page.getByRole("article").filter({ hasText: "Imported study guide" });
+  await guide.getByRole("button", { name: "Details" }).click();
+
+  const editable = await download(page, "Export editable copy");
+  const { document } = JSON.parse(editable.toString("utf8"));
+  expect(document.pages).toHaveLength(1);
+  expect(document.pages[0].texts).toMatchObject([{ text: body }]);
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "Exported study guide.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
+  await expect(
+    page.getByRole("button", { name: "Exported study guide, PDF, 2 pages" }),
+  ).toBeVisible();
 });
 
 test("an interrupted pen keeps its confirmed segment and the next stroke is independent", async ({
@@ -293,7 +471,7 @@ test("changing appearance redraws note ink and text and preserves the exported i
   const displayColors = () =>
     Promise.all([
       sampleColor(canvas, [315, 183, 10, 5]),
-      sampleColor(page.getByTestId("page-text-canvas"), [55, 80, 100, 30]),
+      sampleColor(page.getByTestId("page-text-canvas"), [55, 64, 100, 32]),
     ]);
 
   await page.emulateMedia({ colorScheme: "light" });

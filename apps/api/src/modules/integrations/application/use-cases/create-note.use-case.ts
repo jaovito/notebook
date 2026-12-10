@@ -37,7 +37,7 @@ export function createNote(
           title: "Page 1",
           strokes: [],
           texts: input.body
-            ? [{ id: input.operationId, x: 40, y: 64, text: input.body }]
+            ? [{ id: input.operationId, x: 40, y: 64, text: input.body, wrap: true }]
             : [],
         },
       ],

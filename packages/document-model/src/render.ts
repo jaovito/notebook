@@ -22,7 +22,7 @@ export interface PaintContext {
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
   measureText(text: string): { width: number };
-  fillText(text: string, x: number, y: number, maxWidth?: number): void;
+  fillText(text: string, x: number, y: number): void;
 }
 
 export interface PageSize {
@@ -30,6 +30,7 @@ export interface PageSize {
   height: number;
 }
 export const regularPage: PageSize = { width: 768, height: 1024 };
+export const ruledLineHeight = 32;
 export const textLineHeight = 26;
 export const defaultTextColor = "#1d1d1f";
 export const highlighterOpacity = 0.42;
@@ -138,8 +139,8 @@ export function textWidth(block: TextBlock, size: PageSize) {
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-function wrapParagraph(
-  context: PaintContext,
+export function wrapParagraph(
+  context: Pick<PaintContext, "measureText">,
   paragraph: string,
   width: number,
 ): string[] {
@@ -167,12 +168,14 @@ function wrapParagraph(
 }
 
 export function textLines(context: PaintContext, block: TextBlock, size: PageSize) {
-  const paragraphs = block.text.split("\n");
-  if (!block.wrap) {
-    return paragraphs;
-  }
   const width = textWidth(block, size);
-  return paragraphs.flatMap((paragraph) => wrapParagraph(context, paragraph, width));
+  return block.text
+    .split("\n")
+    .flatMap((paragraph) => wrapParagraph(context, paragraph, width));
+}
+
+export function pageTextTop(y: number, ruled: boolean): number {
+  return ruled ? Math.floor(y / ruledLineHeight) * ruledLineHeight : y;
 }
 
 export function paintText(
@@ -180,18 +183,16 @@ export function paintText(
   texts: readonly TextBlock[],
   size: PageSize,
   color = defaultTextColor,
+  ruled = false,
 ): void {
   context.fillStyle = color;
   context.font = pageTextFont;
-  context.textBaseline = "top";
+  context.textBaseline = ruled ? "middle" : "top";
+  const lineHeight = ruled ? ruledLineHeight : textLineHeight;
   for (const block of texts) {
+    const firstLine = pageTextTop(block.y, ruled) + (ruled ? lineHeight / 2 : 0);
     for (const [line, value] of textLines(context, block, size).entries()) {
-      context.fillText(
-        value,
-        block.x,
-        block.y + line * textLineHeight,
-        block.wrap ? undefined : textWidth(block, size),
-      );
+      context.fillText(value, block.x, firstLine + line * lineHeight);
     }
   }
 }
@@ -281,14 +282,14 @@ export function paintAnnotations(
     paintStroke(context, stroke);
   }
 
-  paintText(context, page.texts, size, textColor);
+  paintText(context, page.texts, size, textColor, page.pdfPageIndex === undefined);
 }
 
 export function paintPaper(context: PaintContext, size: PageSize) {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, size.width, size.height);
   context.fillStyle = "#dce4ed";
-  for (let y = 64; y < size.height; y += 32) {
+  for (let y = 2 * ruledLineHeight; y < size.height; y += ruledLineHeight) {
     context.fillRect(32, y, size.width - 64, 1);
   }
 }

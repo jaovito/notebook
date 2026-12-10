@@ -439,16 +439,12 @@
   color: transparent;
   overflow: hidden;
   text-align: left;
-  white-space: pre;
-  font:
-    18px / 26px "Notebook Sans",
-    Arial,
-    sans-serif;
-}
-
-.nb-editor .nb-text-hit[data-wrap="true"] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  font:
+    18px "Notebook Sans",
+    Arial,
+    sans-serif;
 }
 
 .nb-editor .nb-text-placement:hover,
@@ -473,7 +469,7 @@
   background: transparent;
   caret-color: var(--accent-active);
   font:
-    18px / 26px "Notebook Sans",
+    18px "Notebook Sans",
     Arial,
     sans-serif;
   user-select: text;

@@ -541,7 +541,7 @@ function PageWorkspace({
           <div className="nb-stage" ref={stage} data-testid="editor-stage">
             <div
               className="nb-paper"
-              data-paper={backgroundImageUrl ? undefined : "ruled"}
+              data-paper={page.pdfPageIndex === undefined ? "ruled" : undefined}
               style={{ width: pageSize.width, height: pageSize.height }}
               ref={sheet}
               data-testid="editor-sheet"
@@ -574,6 +574,7 @@ function PageWorkspace({
                 texts={page.texts}
                 size={pageSize}
                 color={textColor}
+                ruled={page.pdfPageIndex === undefined}
                 editor={textEditor}
                 enabled={mode === "text"}
                 onExit={exitText}

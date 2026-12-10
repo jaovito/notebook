@@ -6,6 +6,7 @@ import {
   paintText,
   regularPage,
   renderedStroke,
+  ruledLineHeight,
   strokeWidthAt,
 } from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage } from "@shared/notebook";
@@ -139,7 +140,7 @@ async function drawTextLayer(target: PDFPage, page: NotebookPage, size: PageSize
       0,
       0,
     );
-    paintText(context, page.texts, size);
+    paintText(context, page.texts, size, undefined, page.pdfPageIndex === undefined);
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/png"),
     );
@@ -159,7 +160,7 @@ async function drawTextLayer(target: PDFPage, page: NotebookPage, size: PageSize
 }
 
 function ruledPaper(page: PDFPage) {
-  for (let y = 64; y < regularPage.height; y += 32) {
+  for (let y = 2 * ruledLineHeight; y < regularPage.height; y += ruledLineHeight) {
     page.drawRectangle({
       x: 32,
       y: regularPage.height - y - 1,
