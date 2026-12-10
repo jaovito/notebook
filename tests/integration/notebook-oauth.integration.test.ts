@@ -202,6 +202,10 @@ test("ChatGPT can authorize against Notebook and read only explicitly shared not
       const interaction = await request(target);
       expect(interaction.status).toBe(200);
       expect(interaction.headers.get("Referrer-Policy")).toBe("same-origin");
+      expect(interaction.headers.get("Content-Security-Policy")).toContain(
+        `form-action 'self' ${redirectUri};`,
+      );
+      expect(await interaction.text()).toContain("Continue to authorization");
 
       for (let attempt = 0; attempt < 5 && target.origin === origin; attempt++) {
         const step = await request(

@@ -144,18 +144,22 @@ function providerSettings(config: ProbeConfig, deps: Dependencies): Configuratio
   };
 }
 
-function interactionPage(response: ServerResponse, message: string, status = 200) {
+function interactionPage(
+  response: ServerResponse,
+  message: string,
+  status = 200,
+  action = "Continue to authorization",
+) {
   response.writeHead(status, {
     "Cache-Control": "no-store",
-    "Content-Security-Policy":
-      "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "Content-Security-Policy": `default-src 'none'; form-action 'self' ${chatGptCallback}; frame-ancestors 'none'; base-uri 'none'`,
     "Content-Type": "text/html; charset=utf-8",
     // A same-origin form POST needs its Origin header for the consent check.
     "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
   });
   response.end(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Notebook to ChatGPT</title><main><h1>Connect Notebook to ChatGPT</h1><p>${message}</p><p><a href="/" target="_blank" rel="noopener noreferrer">Open Notebook</a></p><form method="post"><button type="submit">Authorize ChatGPT</button></form></main></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Notebook to ChatGPT</title><main><h1>Connect Notebook to ChatGPT</h1><p>${message}</p><p><a href="/" target="_blank" rel="noopener noreferrer">Open Notebook</a></p><form method="post"><button type="submit">${action}</button></form></main></html>`,
   );
 }
 
@@ -178,10 +182,16 @@ async function authorizeInteraction(
   response: ServerResponse,
 ) {
   const details = await provider.interactionDetails(request, response);
+  const consent = details.prompt.name === "consent";
+  const action = consent ? "Authorize ChatGPT" : "Continue to authorization";
   if (request.method === "GET") {
     return interactionPage(
       response,
-      "Sign in to sync and grant access under Integration access in Notebook. Then return here to authorize ChatGPT.",
+      consent
+        ? "Approve access to the notebooks and permissions you granted in Notebook. You will then return to ChatGPT."
+        : "Sign in to sync and grant access under Integration access in Notebook. Then return here to continue.",
+      200,
+      action,
     );
   }
   if (
@@ -200,6 +210,7 @@ async function authorizeInteraction(
       response,
       "Open Notebook and sign in to sync with your account password and authenticator, then try again.",
       401,
+      action,
     );
   }
   const principal = {
@@ -216,6 +227,7 @@ async function authorizeInteraction(
       response,
       "Grant access to at least one synced notebook. If you just granted access, sign in to sync again before continuing.",
       403,
+      action,
     );
   }
   if (details.prompt.name === "login") {
@@ -229,7 +241,7 @@ async function authorizeInteraction(
     );
     return;
   }
-  if (details.prompt.name !== "consent" || details.session?.accountId !== actor.ownerId) {
+  if (!consent || details.session?.accountId !== actor.ownerId) {
     response.writeHead(403).end();
     return;
   }
