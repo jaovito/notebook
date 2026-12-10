@@ -33,15 +33,40 @@ export async function unlockVault(phrase: string) {
   return new Vault(await openVaultKey(phrase, header), header.vaultId);
 }
 
+export async function openRememberedVault() {
+  const header = await db.header.get("local");
+  if (!header?.rememberedKey) {
+    return;
+  }
+  return new Vault(header.rememberedKey, header.vaultId, true);
+}
+
 export class Vault {
   readonly sync: VaultSync;
   private readonly writer: SnapshotWriter;
   constructor(
     private readonly key: CryptoKey,
     private readonly vaultId: string,
+    public remembered = false,
   ) {
     this.sync = new VaultSync(key, vaultId);
     this.writer = new SnapshotWriter(key, vaultId);
+  }
+
+  async setRemembered(remember: boolean) {
+    await db.transaction("rw", db.header, async () => {
+      const header = await db.header.get("local");
+      if (header?.vaultId !== this.vaultId) {
+        throw new Error("The local vault changed.");
+      }
+      if (remember) {
+        header.rememberedKey = this.key;
+      } else {
+        delete header.rememberedKey;
+      }
+      await db.header.put(header);
+    });
+    this.remembered = remember;
   }
 
   close() {

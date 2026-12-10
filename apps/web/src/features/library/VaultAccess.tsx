@@ -11,7 +11,7 @@ interface Props {
   exists: boolean;
   busy: boolean;
   error: string;
-  enter: (input: string | Vault) => Promise<void>;
+  enter: (input: string | Vault, remember?: boolean) => Promise<void>;
   practice: () => void;
 }
 export function VaultAccess({ exists, busy, error, enter, practice, restored }: Props) {
@@ -72,6 +72,7 @@ function VaultPassphraseForm({
   enter,
 }: Pick<Props, "exists" | "busy" | "enter">) {
   const [phrase, setPhrase] = useState("");
+  const [remember, setRemember] = useState(false);
   const submitLabel = exists ? "Unlock vault" : "Create vault";
   return (
     <form
@@ -80,7 +81,7 @@ function VaultPassphraseForm({
         if (busy) {
           return;
         }
-        await enter(phrase);
+        await enter(phrase, remember);
         setPhrase("");
       }}
     >
@@ -99,6 +100,21 @@ function VaultPassphraseForm({
       </label>
       {!exists && (
         <small>Use at least 12 characters. Keep a copy of your passphrase.</small>
+      )}
+      <label>
+        <span>
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
+          Open automatically on this device
+        </span>
+      </label>
+      {remember && (
+        <small>
+          Anyone using this device can open your notes. Lock vault turns this off.
+        </small>
       )}
       <button type="submit" className="primary" disabled={busy}>
         {busy ? "Opening…" : submitLabel}

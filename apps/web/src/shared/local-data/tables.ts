@@ -7,6 +7,7 @@ export interface Header {
   vaultId: string;
   salt: Uint8Array<ArrayBuffer>;
   wrapped: Envelope;
+  rememberedKey?: CryptoKey;
   ownerId?: string;
   cursor?: string;
   timeline?: string;

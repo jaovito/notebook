@@ -4,6 +4,7 @@ import {
   DocumentSaveQueue,
   hasVault,
   type LocalDocument,
+  openRememberedVault,
   unlockVault,
   type Vault,
 } from "@shared/local-data";
@@ -23,6 +24,24 @@ function vaultError(existing: boolean, unlocked: boolean) {
     ? "Could not unlock this vault. Check your passphrase."
     : "Could not create the vault. Use 12 or more characters and a trusted connection.";
 }
+async function restoreRememberedSession() {
+  const exists = await hasVault();
+  const session = exists ? await openRememberedVault() : undefined;
+  if (!session) {
+    return { exists };
+  }
+  try {
+    return { exists, session, rows: await session.list() };
+  } catch {
+    session.close();
+
+    return {
+      exists,
+      error: "Automatic unlock failed. Open the vault with your passphrase.",
+    };
+  }
+}
+
 export function useLibrary() {
   const vault = useRef<Vault | null>(null);
   const revisions = useRef(new Map<string, number>());
@@ -48,13 +67,80 @@ export function useLibrary() {
   const [status, setStatus] = useState("Saved on this device");
   const [error, setError] = useState("");
 
+  const updateSaveStatus = useCallback(() => {
+    const failure = failures.current.values().next().value;
+    if (failure) {
+      setStatus("Unsaved changes");
+      setError(failure);
+    } else {
+      setStatus(dirty.current.size ? "Saving on this device…" : "Saved on this device");
+      setError("");
+    }
+  }, []);
+
+  const persist = useCallback(
+    async (session: Vault, document: NotebookDocument, queuedAt: number) => {
+      try {
+        const revision = await session.save(
+          document,
+          revisions.current.get(document.id) ?? 0,
+        );
+        revisions.current.set(document.id, revision);
+        saveTimes.current.push(performance.now() - queuedAt);
+        if (saveTimes.current.length > 128) {
+          saveTimes.current.shift();
+        }
+        if (dirty.current.get(document.id) === document) {
+          dirty.current.delete(document.id);
+        }
+
+        failures.current.delete(document.id);
+      } catch (reason) {
+        failures.current.set(
+          document.id,
+          reason instanceof Error
+            ? reason.message
+            : "Could not save. Export a recovery copy.",
+        );
+      }
+      updateSaveStatus();
+    },
+    [updateSaveStatus],
+  );
+
+  const openSession = useCallback(
+    (session: Vault, rows: LocalDocument[]) => {
+      revisions.current = new Map(
+        rows.map(({ document, revision }) => [document.id, revision]),
+      );
+      vault.current = session;
+      queue.current = new DocumentSaveQueue((document, queuedAt) =>
+        persist(session, document, queuedAt),
+      );
+
+      setDocuments(rows.map((row) => row.document));
+      setOpened(true);
+      setExists(true);
+      setStatus("Saved on this device");
+    },
+    [persist],
+  );
+
   useEffect(() => {
     let active = true;
 
-    hasVault()
-      .then((found) => {
-        if (active) {
-          setExists(found);
+    restoreRememberedSession()
+      .then(({ exists, session, rows, error }) => {
+        if (!active) {
+          session?.close();
+          return;
+        }
+        setExists(exists);
+        if (error) {
+          setError(error);
+        }
+        if (session && rows) {
+          openSession(session, rows);
         }
       })
       .catch(() => {
@@ -71,69 +157,26 @@ export function useLibrary() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [openSession]);
 
-  function updateSaveStatus() {
-    const failure = failures.current.values().next().value;
-    if (failure) {
-      setStatus("Unsaved changes");
-      setError(failure);
-    } else {
-      setStatus(dirty.current.size ? "Saving on this device…" : "Saved on this device");
-      setError("");
-    }
-  }
-
-  async function persist(session: Vault, document: NotebookDocument, queuedAt: number) {
-    try {
-      const revision = await session.save(
-        document,
-        revisions.current.get(document.id) ?? 0,
-      );
-      revisions.current.set(document.id, revision);
-      saveTimes.current.push(performance.now() - queuedAt);
-      if (saveTimes.current.length > 128) {
-        saveTimes.current.shift();
-      }
-      if (dirty.current.get(document.id) === document) {
-        dirty.current.delete(document.id);
-      }
-
-      failures.current.delete(document.id);
-    } catch (reason) {
-      failures.current.set(
-        document.id,
-        reason instanceof Error
-          ? reason.message
-          : "Could not save. Export a recovery copy.",
-      );
-    }
-    updateSaveStatus();
-  }
-
-  async function enter(input: string | Vault) {
-    let unlocked = false;
+  async function enter(input: string | Vault, remember = false) {
+    let session: Vault | undefined;
     setLoading(true);
     setError("");
     try {
       const openVault = exists ? unlockVault : createVault;
-      const session = typeof input === "string" ? await openVault(input) : input;
-      unlocked = true;
+      session = typeof input === "string" ? await openVault(input) : input;
       const rows = await session.list();
-      revisions.current = new Map(
-        rows.map(({ document, revision }) => [document.id, revision]),
-      );
-      vault.current = session;
-      queue.current = new DocumentSaveQueue((document, queuedAt) =>
-        persist(session, document, queuedAt),
-      );
+      if (typeof input === "string") {
+        await session.setRemembered(remember).catch(() => {
+          setError("Could not change the automatic unlock setting on this device.");
+        });
+      }
 
-      setDocuments(rows.map((row) => row.document));
-      setOpened(true);
-      setExists(true);
-      setStatus("Saved on this device");
+      openSession(session, rows);
     } catch {
-      setError(vaultError(exists, unlocked));
+      session?.close();
+      setError(vaultError(exists, Boolean(session)));
       setExists(await hasVault().catch(() => exists));
     } finally {
       setLoading(false);
@@ -281,8 +324,17 @@ export function useLibrary() {
       setError("Some edits are unsaved. Export a recovery copy before locking.");
       return false;
     }
+    const session = vault.current;
+    if (session?.remembered) {
+      try {
+        await session.setRemembered(false);
+      } catch {
+        setError("Could not turn off automatic unlock. Try locking the vault again.");
+        return false;
+      }
+    }
     activeSync.current?.abort();
-    vault.current?.close();
+    session?.close();
     vault.current = null;
     queue.current = null;
     setAccount(null);
@@ -306,7 +358,7 @@ export function useLibrary() {
     };
 
     const tick = () => {
-      if (Date.now() - lastActivity >= 15 * 60 * 1000) {
+      if (!vault.current?.remembered && Date.now() - lastActivity >= 15 * 60 * 1000) {
         void lock();
       }
     };

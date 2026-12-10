@@ -4,7 +4,7 @@ import { type RecognizedShape, recognizeShape, shapePoints } from "./shapes";
 
 export class ShapeGesture {
   private anchor: Position | undefined;
-  private timer = 0;
+  private timer: number | undefined;
   private shape: RecognizedShape | undefined;
   private tip: Position | undefined;
 
@@ -23,12 +23,17 @@ export class ShapeGesture {
     if (!first || (this.distance(first, point) < 6 && !this.anchor)) {
       return;
     }
-    if (this.anchor && this.distance(this.anchor, point) <= 4) {
+    if (
+      this.timer !== undefined &&
+      this.anchor &&
+      this.distance(this.anchor, point) <= 7
+    ) {
       return;
     }
     this.anchor = point;
     this.cancelTimer();
     this.timer = window.setTimeout(() => {
+      this.timer = undefined;
       this.shape = recognizeShape(this.freehand.points, 22 / this.scale);
       if (this.shape) {
         this.tip = this.shape.tip;
@@ -53,6 +58,7 @@ export class ShapeGesture {
 
   cancelTimer() {
     window.clearTimeout(this.timer);
+    this.timer = undefined;
   }
 
   private distance(a: Position, b: Position) {

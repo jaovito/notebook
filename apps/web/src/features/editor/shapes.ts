@@ -180,7 +180,7 @@ function fitLoop(points: Position[], length: number, minimumSpan: number) {
     return triangle(points, box);
   }
   const elliptical = ellipseError < edgeError;
-  if (Math.min(edgeError, ellipseError) / points.length > 0.1) {
+  if (Math.min(edgeError, ellipseError) / points.length > 0.13) {
     return;
   }
   const equalSides =
@@ -222,7 +222,7 @@ export function recognizeShape(
       return { ...properties, kind: "line", center: first, vertices: [first, tip] };
     }
   }
-  if (length < minimumSpan * 2.5 || gap > length * 0.09) {
+  if (length < minimumSpan * 2.5 || gap > length * 0.16) {
     return;
   }
   const loop = fitLoop(samplePath(points, length + gap, true), length + gap, minimumSpan);

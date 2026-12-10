@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import type { NotebookDocument } from "../../packages/document-model/src/index";
-import { phrase, signIn, signInToSync, sync } from "./support/browser-vault";
+import { phrase, signIn, signInToSync, sync, unlock } from "./support/browser-vault";
 import { download } from "./support/download";
 import { holdDocumentWrites } from "./support/hold-document-writes";
 import { isolatedSyncServer } from "./support/sync-server";
@@ -62,6 +62,39 @@ async function readVaultState() {
     db.close();
   }
 }
+
+test("an existing vault can reopen offline until it is explicitly locked", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await unlock(page);
+  await page.getByRole("button", { name: "New document" }).click();
+  await page.getByLabel("Document title").fill("Study notes");
+  await page.getByRole("button", { name: "Create document" }).click();
+  const noteCard = page.getByRole("button", { name: /^Study notes,/ });
+  await noteCard.click();
+  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "Lock vault" }).click();
+  await page.getByRole("button", { name: "Type passphrase" }).click();
+  await page.getByLabel("Vault passphrase").fill(phrase);
+  await page.getByLabel("Open automatically on this device").check();
+  await page.getByRole("button", { name: "Unlock vault" }).click();
+  await expect(page.getByRole("button", { name: "New document" })).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(noteCard).toBeVisible();
+
+  await page.getByRole("button", { name: "Lock vault" }).click();
+  const locked = page.getByRole("heading", { name: "Your vault is locked" });
+  await expect(locked).toBeVisible();
+  await page.reload();
+  await expect(locked).toBeVisible();
+  await unlock(page, true);
+});
 
 test("transfer opens the same annotated vault in another install and both can sync its pending edit", async ({
   browser,

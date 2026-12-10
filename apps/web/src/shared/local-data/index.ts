@@ -7,6 +7,7 @@ export {
   hasVault,
   importVaultTransfer,
   type LocalDocument,
+  openRememberedVault,
   unlockVault,
   type Vault,
 } from "./vault";

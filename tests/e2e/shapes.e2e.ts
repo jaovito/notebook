@@ -117,6 +117,29 @@ test("holding a crooked square fits its edges and dragging resizes and rotates t
   await expect.poll(() => hasInk(ink, [rotatedEdge])).toEqual([true]);
 });
 
+test("an imperfect closure and small Pencil movements still snap the square", async ({
+  page,
+}) => {
+  const ink = page.getByTestId("ink-canvas");
+  const live = page.locator("canvas.nb-live");
+  await page.clock.install();
+  await sendPoints(ink, [...square.slice(0, -2), [181, 180]], "pointerdown");
+  await page.clock.fastForward(450);
+  await sendPoints(ink, [[186, 181]], "pointermove");
+  await page.clock.fastForward(350);
+  await expect
+    .poll(() =>
+      hasInk(live, [
+        [230, 137],
+        [180, 169],
+      ]),
+    )
+    .toEqual([true, true]);
+  await sendPoints(ink, [[186, 181]], "pointerup");
+  await expect(ink).toHaveAttribute("data-stroke-count", "1");
+  await expect.poll(() => hasInk(ink, [[180, 155]])).toEqual([true]);
+});
+
 test("a short pause leaves freehand intact and an interrupted shape keeps its original ink", async ({
   page,
 }) => {
