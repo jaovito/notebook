@@ -1,0 +1,89 @@
+x-runtime: &runtime
+  build:
+    context: .
+    target: runtime
+  init: true
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 5s
+  retries: 12
+  start_period: 5s
+
+services:
+  db:
+    image: postgres:18.7-alpine3.24
+    environment:
+      POSTGRES_USER: notebook_admin
+      POSTGRES_PASSWORD: ${NOTEBOOK_DB_ADMIN_PASSWORD:?Run bun run env:init}
+      POSTGRES_DB: notebook_dev
+      NOTEBOOK_APP_PASSWORD: ${NOTEBOOK_APP_PASSWORD:?Run bun run env:init}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./apps/api/db/init-local.sql:/docker-entrypoint-initdb.d/01-local.sql:ro
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-55432}:5432"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "notebook_admin", "-d", "notebook_dev"]
+
+  bootstrap:
+    <<: *runtime
+    environment:
+      NOTEBOOK_DB_HOST: db
+      DB_HOST_PORT: "5432"
+      NOTEBOOK_DB_ADMIN_PASSWORD: ${NOTEBOOK_DB_ADMIN_PASSWORD:?Run bun run env:init}
+      LOCAL_SEED_PASSWORD: ${LOCAL_SEED_PASSWORD:?Run bun run env:init}
+      NODE_ENV: development
+      NOTEBOOK_KEYRING_FILE: /home/bun/.notebook/keys.json
+    volumes:
+      - keyring:/home/bun/.notebook
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["bun", "apps/api/db/bootstrap.ts"]
+
+  api:
+    <<: *runtime
+    environment:
+      NOTEBOOK_KEYRING_FILE: /home/bun/.notebook/keys.json
+      NOTEBOOK_WEB_ORIGIN: ${NOTEBOOK_WEB_ORIGIN:-http://localhost:${WEB_PORT:-45173}}
+      HOST: 0.0.0.0
+      PORT: 3000
+      NODE_ENV: development
+      NOTEBOOK_DB_HOST: db
+      DB_HOST_PORT: "5432"
+      NOTEBOOK_APP_PASSWORD: ${NOTEBOOK_APP_PASSWORD:?Run bun run env:init}
+    volumes:
+      - keyring:/home/bun/.notebook:ro
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3000}:3000"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3000/ready')).ok ? 0 : 1)"]
+    command: ["bun", "apps/api/src/main.ts"]
+
+  web:
+    <<: *runtime
+    build:
+      context: .
+      target: web
+    environment:
+      API_ORIGIN: http://api:3000
+      WEB_PORT: "5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-45173}:5173"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:5173')).ok ? 0 : 1)"]
+    command: ["bun", "apps/web/serve.ts"]
+
+volumes:
+  postgres-data:
+  keyring:

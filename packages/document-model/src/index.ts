@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+const coordinate = z.number().finite().min(-16384).max(16384);
+const point = z.object({
+  x: coordinate,
+  y: coordinate,
+  pressure: z.number().min(0).max(1),
+  time: z.number().nonnegative().optional(),
+  tiltX: z.number().min(-90).max(90).optional(),
+  tiltY: z.number().min(-90).max(90).optional(),
+});
+const identifier = z.string().min(1).max(128);
+const title = z.string().trim().min(1).max(180);
+const stroke = z.object({
+  id: identifier,
+  tool: z.enum(["pen", "highlighter"]),
+  color: z.string().regex(/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i),
+  width: z.number().positive().max(80),
+  points: z.array(point).nonempty().max(100000),
+});
+const textBlock = z.object({
+  id: identifier,
+  x: coordinate,
+  y: coordinate,
+  text: z.string().max(32000),
+});
+
+function uniqueIds(rows: { id: string }[]) {
+  return new Set(rows.map((row) => row.id)).size === rows.length;
+}
+export const pageSchema = z.object({
+  pdfPageIndex: z.number().int().nonnegative().max(1999).optional(),
+  id: identifier,
+  title,
+  strokes: z.array(stroke).max(50000).refine(uniqueIds, "Duplicate object ID."),
+  texts: z.array(textBlock).max(10000).refine(uniqueIds, "Duplicate object ID."),
+});
+export const documentSchema = z.object({
+  schemaVersion: z.literal(1),
+  pdfAssetId: z.uuid().optional(),
+  id: z.uuid(),
+  title,
+  notebook: title,
+  notebookId: z.uuid().optional(),
+  folder: z.string().trim().min(1).max(180).optional(),
+  favorite: z.boolean(),
+  trashed: z.boolean(),
+  pages: z
+    .array(pageSchema)
+    .nonempty()
+    .max(2000)
+    .refine(uniqueIds, "Duplicate object ID."),
+});
+export type InkPoint = z.infer<typeof point>;
+export type InkStroke = z.infer<typeof stroke>;
+export type TextBlock = z.infer<typeof textBlock>;
+export type NotebookPage = z.infer<typeof pageSchema>;
+export type NotebookDocument = z.infer<typeof documentSchema>;
+
+export function createPage(name: string): NotebookPage {
+  return { id: crypto.randomUUID(), title: name, strokes: [], texts: [] };
+}
+export function createDocument(name: string, notebook: string): NotebookDocument {
+  return documentSchema.parse({
+    schemaVersion: 1,
+    id: crypto.randomUUID(),
+    title: name,
+    notebook,
+    favorite: false,
+    trashed: false,
+    pages: [createPage("Page 1")],
+  });
+}

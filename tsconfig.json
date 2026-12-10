@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["bun"]
+  },
+  "include": [
+    "apps/api",
+    "apps/web/vite.config.ts",
+    "packages",
+    "tooling",
+    "tests",
+    "playwright.config.ts"
+  ],
+  "exclude": ["packages/local-data", "tests/e2e"]
+}

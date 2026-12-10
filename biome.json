@@ -1,0 +1,89 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**/*.{ts,tsx,js,jsx,css,json,jsonc,html}",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/coverage",
+      "!!**/playwright-report",
+      "!!**/test-results",
+      "!!**/.git"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 90
+  },
+  "assist": { "enabled": true },
+  "plugins": [
+    {
+      "path": "./tooling/biome/pad-callback-stages.ts",
+      "includes": ["**/*.{ts,tsx,js,jsx}"]
+    }
+  ],
+  "linter": {
+    "enabled": true,
+    "domains": {
+      "react": "recommended",
+      "playwright": "recommended",
+      "test": "recommended"
+    },
+    "rules": {
+      "preset": "recommended",
+      "complexity": { "noExcessiveCognitiveComplexity": "error" },
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
+      "performance": { "noReExportAll": "error" },
+      "security": { "noGlobalEval": "error", "noDangerouslySetInnerHtml": "error" },
+      "style": {
+        "noCommonJs": "error",
+        "noNestedTernary": "error",
+        "noNonNullAssertion": "error",
+        "useBlockStatements": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useSingleVarDeclarator": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/**/*.css", "!apps/web/src/app/design/tokens.css"],
+      "linter": { "rules": { "style": { "noHexColors": "error" } } }
+    },
+    {
+      "includes": ["apps/*/src/**", "packages/*/src/**"],
+      "linter": { "rules": { "style": { "noDefaultExport": "error" } } }
+    },
+    {
+      "includes": [
+        "apps/web/src/**",
+        "packages/{ink-core,ink-web,local-data,contracts,document-model}/src/**",
+        "packages/backend/src/modules/*/domain/**",
+        "!**/*.test.*"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Bun": "Inject platform services through a port.",
+                  "process": "Keep runtime configuration at the application boundary."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

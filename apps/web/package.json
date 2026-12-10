@@ -1,0 +1,26 @@
+{
+  "name": "@caderno/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "preview": "bun --bun vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@caderno/document-model": "workspace:*",
+    "@caderno/local-data": "workspace:*",
+    "pdfjs-dist": "6.5.438",
+    "pdf-lib": "1.17.1",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-query": "5.108.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2"
+  }
+}

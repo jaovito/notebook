@@ -1,0 +1,18 @@
+services:
+  db:
+    environment:
+      POSTGRES_DB: notebook_demo
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, notebook_admin, -d, notebook_demo]
+  bootstrap:
+    environment:
+      NOTEBOOK_DB_NAME: notebook_demo
+      NOTEBOOK_DEMO: "1"
+    volumes:
+      - demo-enrollment:/home/bun
+    command: [bun, apps/api/db/demo.ts]
+  api:
+    environment:
+      NOTEBOOK_DB_NAME: notebook_demo
+volumes:
+  demo-enrollment:

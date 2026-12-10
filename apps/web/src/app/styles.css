@@ -1,0 +1,164 @@
+:root {
+  scrollbar-gutter: stable;
+  color-scheme: light;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  background: var(--bg);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+.notebook-shell {
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--bg);
+}
+.notebook-shell :is(button, select, summary) {
+  cursor: pointer;
+}
+:where(.notebook-shell) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1-5) var(--space-4);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+}
+:where(.notebook-shell) button:where(:enabled:hover),
+.appearance-select:where(:hover) {
+  border-color: var(--border-strong);
+  background-color: var(--surface-subtle);
+}
+.notebook-shell button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.notebook-shell button.primary:enabled:hover {
+  background: var(--accent-hover);
+}
+.notebook-shell button.primary:enabled:active {
+  background: var(--accent-active);
+}
+:where(.notebook-shell) button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.notebook-shell :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+.brand-bar,
+.brand-bar > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.brand-bar {
+  justify-content: space-between;
+  min-height: calc(var(--topbar-h) + var(--safe-top));
+  border-bottom: 1px solid var(--border-soft);
+  padding: var(--safe-top) max(var(--space-6), var(--safe-right)) 0
+    max(var(--space-4), var(--safe-left));
+  background: var(--surface);
+}
+.brand-bar h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: var(--tracking-display);
+  margin: 0;
+}
+.brand-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.connection,
+.notebook-shell small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.appearance-select {
+  min-height: var(--control-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--control-md) var(--space-1) var(--space-3);
+  color: var(--ink);
+  background: var(--surface) var(--select-chevron) no-repeat right var(--space-3) center;
+  appearance: none;
+  font-size: var(--text-sm);
+}
+.doc-form {
+  display: grid;
+  gap: var(--space-3);
+  text-align: left;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+.notebook-shell label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--fg-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.notebook-shell input:not([hidden], [type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-lg);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--surface);
+}
+.notebook-shell [role="alert"] {
+  color: var(--sem-danger);
+  background: var(--sem-danger-bg);
+  border: 1px solid var(--sem-danger-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.notebook-shell summary {
+  min-height: var(--control-lg);
+  align-content: center;
+}
+@media (max-width: 640px) {
+  .brand-bar {
+    padding-inline: max(var(--space-4), var(--safe-left))
+      max(var(--space-4), var(--safe-right));
+  }
+  .brand-actions {
+    column-gap: var(--space-1);
+  }
+  .brand-actions .connection {
+    font-size: var(--text-2xs);
+  }
+}

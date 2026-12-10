@@ -1,0 +1,54 @@
+{
+  "name": "notebook",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": "1.4.5"
+  },
+  "scripts": {
+    "env:init": "bun tooling/environment/init.ts",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev:api": "bun --watch apps/api/src/main.ts",
+    "build:web": "bun run --cwd apps/web build",
+    "start:api": "bun apps/api/src/main.ts",
+    "db:migrate": "bun apps/api/db/migrate.ts",
+    "db:seed": "bun apps/api/db/seed.ts",
+    "typecheck": "bun --bun tsc --noEmit -p apps/web/tsconfig.json && bun --bun tsc --noEmit -p apps/web/tsconfig.test.json && bun --bun tsc --noEmit -p tsconfig.json && bun --bun tsc --noEmit -p packages/local-data/tsconfig.json && bun --bun tsc --noEmit -p apps/web/pwa/tsconfig.json && bun --bun tsc --noEmit -p tests/e2e",
+    "check:boundaries": "bun tooling/architecture/check.ts",
+    "design:sync": "bun tooling/design/tokens.ts sync",
+    "check:design": "bun tooling/design/tokens.ts check",
+    "lint": "bun --bun biome ci --error-on-warnings . && bun run check:boundaries && bun run check:design",
+    "lint:fix": "bun --bun biome check --write .",
+    "test:unit": "bun test ./apps/ ./tooling/ ./packages/",
+    "test:integration": "docker compose up -d --wait db && bun test ./tests/integration",
+    "test:api": "docker compose up -d --wait db && bun test ./tests/integration/browser-api.integration.test.ts",
+    "test:e2e": "docker compose up -d --build --wait && bun --bun playwright test",
+    "test": "bun run test:unit && bun run test:integration && bun run test:e2e",
+    "check": "bun run lint && bun run typecheck && bun run build:web && bun run test:unit",
+    "verify": "bun run check && bun run test:integration && bun run test:e2e",
+    "owner:provision": "docker compose run --rm bootstrap bun apps/api/db/provision-owner.ts",
+    "backup:create": "bun apps/api/db/backup/cli.ts create",
+    "backup:restore": "bun apps/api/db/backup/cli.ts restore",
+    "backup:drill": "bun test tests/integration/backup.integration.test.ts",
+    "keys:prepare": "bun apps/api/db/rotate-keyring.ts prepare",
+    "keys:rewrap": "bun apps/api/db/rotate-keyring.ts rewrap",
+    "release:check": "bun tooling/release/check.ts",
+    "release:smoke": "bun tooling/release/smoke.ts",
+    "demo:up": "bun tooling/demo/stack.ts up",
+    "demo:down": "bun tooling/demo/stack.ts down"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@biomejs/runtime": "2.6.10",
+    "@napi-rs/canvas": "1.2.1",
+    "@playwright/test": "1.65.2",
+    "@types/bun": "1.4.5",
+    "oxc-parser": "0.162.0",
+    "postcss": "8.5.34",
+    "typescript": "7.0.2"
+  }
+}

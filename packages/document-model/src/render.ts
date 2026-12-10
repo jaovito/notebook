@@ -1,0 +1,197 @@
+import type { InkPoint, InkStroke, NotebookPage, TextBlock } from "./index";
+
+export interface PaintContext {
+  fillStyle: unknown;
+  strokeStyle: unknown;
+  lineCap: "butt" | "round" | "square";
+  lineJoin: "miter" | "bevel" | "round";
+  lineWidth: number;
+  globalAlpha: number;
+  font: string;
+  textBaseline: "top" | "bottom" | "middle" | "alphabetic" | "hanging" | "ideographic";
+  save(): void;
+  restore(): void;
+  beginPath(): void;
+  arc(x: number, y: number, radius: number, start: number, end: number): void;
+  fill(): void;
+  fillRect(x: number, y: number, w: number, h: number): void;
+  stroke(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  fillText(text: string, x: number, y: number, maxWidth?: number): void;
+}
+
+export interface PageSize {
+  width: number;
+  height: number;
+}
+export const regularPage: PageSize = { width: 768, height: 1024 };
+export const textLineHeight = 26;
+
+export function strokeWidthAt(stroke: InkStroke, point: InkPoint): number {
+  return stroke.tool === "highlighter"
+    ? stroke.width
+    : stroke.width * (0.45 + 1.1 * Math.max(0, Math.min(point.pressure, 1)));
+}
+
+export function paintText(
+  context: PaintContext,
+  texts: readonly TextBlock[],
+  size: PageSize,
+  color = "#1d1d1f",
+): void {
+  context.fillStyle = color;
+  context.font = '18px "Notebook Sans", Arial, sans-serif';
+  context.textBaseline = "top";
+  for (const block of texts) {
+    for (const [line, value] of block.text.split("\n").entries()) {
+      context.fillText(
+        value,
+        block.x,
+        block.y + line * textLineHeight,
+        Math.max(1, size.width - block.x - 24),
+      );
+    }
+  }
+}
+
+export function paintInk(context: PaintContext, stroke: InkStroke, start = 0): void {
+  const first = stroke.points[0];
+  if (!first) {
+    return;
+  }
+  context.strokeStyle = stroke.color;
+  context.fillStyle = stroke.color;
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  if (start === 0) {
+    context.beginPath();
+    context.arc(first.x, first.y, strokeWidthAt(stroke, first) / 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  for (let index = Math.max(1, start); index < stroke.points.length; index++) {
+    const a = stroke.points[index - 1];
+    const b = stroke.points[index];
+    if (a && b) {
+      context.lineWidth = (strokeWidthAt(stroke, a) + strokeWidthAt(stroke, b)) / 2;
+      context.beginPath();
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+      context.stroke();
+    }
+  }
+}
+
+function paintHighlight(context: PaintContext, stroke: InkStroke) {
+  const first = stroke.points[0];
+  if (!first) {
+    return;
+  }
+  context.save();
+  context.globalAlpha = 0.42;
+  context.fillStyle = stroke.color;
+  context.strokeStyle = stroke.color;
+  context.lineWidth = stroke.width;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  if (
+    stroke.points.length === 1 ||
+    stroke.points.every((p) => p.x === first.x && p.y === first.y)
+  ) {
+    context.arc(first.x, first.y, stroke.width / 2, 0, Math.PI * 2);
+    context.fill();
+  } else {
+    context.moveTo(first.x, first.y);
+    for (const point of stroke.points) {
+      context.lineTo(point.x, point.y);
+    }
+    context.stroke();
+  }
+  context.restore();
+}
+
+export function paintStroke(context: PaintContext, stroke: InkStroke) {
+  if (stroke.tool === "highlighter") {
+    paintHighlight(context, stroke);
+  } else {
+    paintInk(context, stroke);
+  }
+}
+
+export function paintAnnotations(
+  context: PaintContext,
+  page: NotebookPage,
+  size: PageSize,
+  textColor?: string,
+): void {
+  for (const stroke of page.strokes) {
+    paintStroke(context, stroke);
+  }
+
+  paintText(context, page.texts, size, textColor);
+}
+
+export function paintPaper(context: PaintContext, size: PageSize) {
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, size.width, size.height);
+  context.fillStyle = "#dce4ed";
+  for (let y = 64; y < size.height; y += 32) {
+    context.fillRect(32, y, size.width - 64, 1);
+  }
+}
+
+export const maximumPdfBytes = 50 * 1024 * 1024;
+export const maximumPdfPages = 500;
+export type Matrix = [number, number, number, number, number, number];
+
+export interface PdfLayout {
+  width: number;
+  height: number;
+  matrix: Matrix;
+}
+
+export function pageLayout(viewport: {
+  width: number;
+  height: number;
+  transform: readonly number[];
+}): PdfLayout {
+  const { width, height, transform } = viewport;
+  const fit = Math.min(regularPage.width / width, regularPage.height / height);
+  if (!Number.isFinite(fit) || fit <= 0 || Math.min(width, height) * fit < 12) {
+    throw new Error("This PDF has an unsupported page size.");
+  }
+  const [a, b, c, d, e, f] = transform;
+  if (
+    a === undefined ||
+    b === undefined ||
+    c === undefined ||
+    d === undefined ||
+    e === undefined ||
+    f === undefined
+  ) {
+    throw new Error("The PDF page transform is incomplete.");
+  }
+  const determinant = a * d - b * c;
+  if (
+    !Number.isFinite(determinant) ||
+    determinant === 0 ||
+    !Number.isFinite(e) ||
+    !Number.isFinite(f)
+  ) {
+    throw new Error("The PDF page transform is invalid.");
+  }
+  // The inverse takes top-left sheet coordinates into the original PDF's user space.
+  return {
+    width: width * fit,
+    height: height * fit,
+    matrix: [
+      d / (determinant * fit),
+      -b / (determinant * fit),
+      -c / (determinant * fit),
+      a / (determinant * fit),
+      (c * f - d * e) / determinant,
+      (b * e - a * f) / determinant,
+    ],
+  };
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@caderno/document-model",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./render": "./src/render.ts",
+    "./pdf-policy": "./src/pdf-policy.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

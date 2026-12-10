@@ -1,0 +1,16 @@
+{
+  "name": "@caderno/backend",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./identity": "./src/modules/identity/public.ts",
+    "./integrations": "./src/modules/integrations/public.ts",
+    "./runtime/database": "./src/runtime/database.ts",
+    "./documents": "./src/modules/documents/public.ts"
+  },
+  "dependencies": {
+    "@caderno/document-model": "workspace:*",
+    "@napi-rs/canvas": "1.2.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}

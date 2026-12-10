@@ -1,0 +1,189 @@
+/* Generated from Open Design tokens.css by design:sync. SHA-256: 9d56426327ed0be2f3f36d327297f0754652bb54bde9066425416693f52ade24 */
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-subtle: #f5f5f7;
+  --surface-warm: #fbfbfd;
+  --surface-elevated: #ffffff;
+  --ink: #1d1d1f;
+  --fg: #1d1d1f;
+  --fg-2: #424245;
+  --muted: #6e6e73;
+  --meta: #86868b;
+  --border: #d2d2d7;
+  --border-soft: #e8e8ed;
+  --border-strong: #86868b;
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-active: #0066cc;
+  --accent-soft: #ebf3ff;
+  --accent-ink: #ffffff;
+  --accent-on: #ffffff;
+  --sem-note: #096cdc;
+  --sem-success: #1a7f37;
+  --sem-important: #7340d1;
+  --sem-warning: #996600;
+  --sem-danger: #ce222d;
+
+  --sem-note-bg: #e5f0ff;
+  --sem-note-border: #b6d4fe;
+  --sem-success-bg: #eefbf1;
+  --sem-success-border: #a7dfba;
+  --sem-important-bg: #f3ecff;
+  --sem-important-border: #d5c0fc;
+  --sem-warning-bg: #fff9e6;
+  --sem-warning-border: #e6c675;
+  --sem-danger-bg: #fff0f1;
+  --sem-danger-border: #f3b5ba;
+  --lock-bg: #1d1d1f;
+  --lock-ink: #ffffff;
+  --lock-border: #1d1d1f;
+  --unlock-bg: #0071e3;
+  --unlock-ink: #ffffff;
+  --unlock-border: #0071e3;
+  --quarantine-bg: #424245;
+  --quarantine-ink: #ffffff;
+  --vault-backdrop: rgba(245, 245, 247, 0.94);
+  --paper-bg: #ffffff;
+  --paper-ink: #1d1d1f;
+  --paper-line: #d2d2d7;
+  --paper-margin: #ce222d;
+  --pdf-code-bg: #f5f5f7;
+  --pdf-code-border: #e8e8ed;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --font-display:
+    "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter Tight", "SF Pro Icons",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body:
+    "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Icons",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono:
+    "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-reading: 17px;
+  --text-lg: 21px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+  --text-3xl: 56px;
+
+  --leading-tight: 1.08;
+  --leading-snug: 1.25;
+  --leading-body: 1.5;
+  --leading-reading: 1.7;
+
+  --tracking-display: -0.02em;
+  --tracking-body: -0.011em;
+  --tracking-caps: 0.06em;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 44px;
+
+  --topbar-h: 56px;
+  --sidebar-w: 280px;
+  --pages-panel-w: 236px;
+  --inspector-panel-w: 364px;
+  --sheet-max-w: 820px;
+  --container-max: 1120px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 980px;
+  --radius-round: 50%;
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --shadow-sheet: 0 2px 10px rgba(0, 0, 0, 0.05);
+  --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.3);
+  --ease-standard: cubic-bezier(0.28, 0, 0.22, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+  --dur-slow: 320ms;
+}
+[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #1d1d1f;
+  --surface-subtle: #262629;
+  --surface-warm: #272729;
+  --surface-elevated: #28282b;
+
+  --ink: #f5f5f7;
+  --fg: #f5f5f7;
+  --fg-2: #d2d2d7;
+  --muted: #a1a1a6;
+  --meta: #86868b;
+
+  --border: #3a3a3d;
+  --border-soft: #2c2c30;
+  --border-strong: #6e6e73;
+
+  --accent: #0071e3;
+  --accent-hover: #1e70eb;
+  --accent-active: #4da3ff;
+  --accent-soft: #102a56;
+  --accent-ink: #ffffff;
+  --accent-on: #ffffff;
+
+  --sem-note: #5aa8ff;
+  --sem-success: #46c859;
+  --sem-important: #b993ff;
+  --sem-warning: #e0ad34;
+  --sem-danger: #ff6961;
+
+  --sem-note-bg: #0f2547;
+  --sem-note-border: #1f4884;
+  --sem-success-bg: #102a17;
+  --sem-success-border: #1e572d;
+  --sem-important-bg: #241740;
+  --sem-important-border: #482d80;
+  --sem-warning-bg: #2f230a;
+  --sem-warning-border: #6b5016;
+  --sem-danger-bg: #381316;
+  --sem-danger-border: #76252c;
+
+  --lock-bg: #f5f5f7;
+  --lock-ink: #1d1d1f;
+  --lock-border: #f5f5f7;
+  --unlock-bg: #0071e3;
+  --unlock-ink: #ffffff;
+  --unlock-border: #2997ff;
+  --quarantine-bg: #3a3a3d;
+  --quarantine-ink: #f5f5f7;
+  --vault-backdrop: rgba(0, 0, 0, 0.94);
+
+  --paper-bg: #1d1d1f;
+  --paper-ink: #f5f5f7;
+  --paper-line: #343438;
+  --paper-margin: #ff6961;
+  --pdf-code-bg: #262629;
+  --pdf-code-border: #3a3a3d;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --shadow-sheet: 0 2px 14px rgba(0, 0, 0, 0.42);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.56);
+  --focus-ring: 0 0 0 3px rgba(77, 163, 255, 0.42);
+}

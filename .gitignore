@@ -1,0 +1,37 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tsbuildinfo
+
+# Local planning material, workstation configuration, and exported notebooks
+/Plano_Completo_Caderno_PWA.md
+.codex/config.toml
+.codex/config.local.toml
+*.vault
+*.notebook-vault
+*.notebook.json
+
+# Local credentials, enrollment, device trust, and database backups
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileconfig
+*.gpg
+*.dump
+*.pgpass
+.pgpass
+keys.json
+account.json
+enrollment.json
+demo-account.json
+.notebook/
+secrets/
+backups/
+*.log

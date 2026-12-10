@@ -1,0 +1,68 @@
+# Run behind an HTTPS reverse proxy with an independently backed-up PostgreSQL database.
+x-release: &release
+  init: true
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  migrate:
+    <<: *release
+    image: ${NOTEBOOK_API_IMAGE:?Set the pinned API image}
+    restart: "no"
+    environment:
+      NODE_ENV: production
+    env_file: ${NOTEBOOK_MIGRATION_ENV_FILE:?Set a private migration environment file}
+    command: [bun, apps/api/db/migrate.ts]
+  api:
+    <<: *release
+    image: ${NOTEBOOK_API_IMAGE:?Set the pinned API image}
+    env_file: ${NOTEBOOK_RUNTIME_ENV_FILE:?Set a private runtime environment file}
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      NODE_ENV: production
+      NOTEBOOK_KEYRING_FILE: /run/notebook/keys.json
+      NOTEBOOK_WEB_ORIGIN: ${NOTEBOOK_WEB_ORIGIN:?Set the HTTPS origin}
+      NOTEBOOK_TRUSTED_PROXY_IP: ${NOTEBOOK_WEB_PROXY_IP:?Set the private web service IP}
+    volumes:
+      - ${NOTEBOOK_SECRET_DIR:?Set the private key directory}:/run/notebook:ro
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, bun, -e, "for(const path of ['/ready','/v1/auth/context']) if(!(await fetch('http://127.0.0.1:3000'+path)).ok) process.exit(1)"]
+      start_interval: 1s
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: [bun, apps/api/src/main.ts]
+  web:
+    <<: *release
+    image: ${NOTEBOOK_WEB_IMAGE:?Set the pinned web image}
+    environment:
+      API_ORIGIN: http://api:3000
+      WEB_PORT: 5173
+      NOTEBOOK_TRUSTED_EDGE_IP: ${NOTEBOOK_TRUSTED_EDGE_IP:-}
+    networks:
+      default:
+        ipv4_address: ${NOTEBOOK_WEB_PROXY_IP:?Set the private web service IP}
+    healthcheck:
+      test: [CMD, bun, -e, "process.exit((await fetch('http://127.0.0.1:5173/manifest.webmanifest')).ok ? 0 : 1)"]
+      start_interval: 1s
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports: ["127.0.0.1:${WEB_PORT:-45173}:5173"]
+    depends_on:
+      api: {condition: service_healthy}
+    command: [bun, apps/web/serve.ts]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${NOTEBOOK_PRIVATE_SUBNET:?Choose a free private IPv4 subnet}
