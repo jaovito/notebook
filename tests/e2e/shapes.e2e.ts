@@ -637,7 +637,7 @@ test("a pause in handwriting preserves every turn and allows the next freehand s
 test("a toolbar height change at tablet width keeps the page zoom and position", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1024, height: 1000 });
+  await page.setViewportSize({ width: 1088, height: 1000 });
   const ink = page.getByTestId("ink-canvas");
   const zoom = page.getByRole("button", { name: "Zoom in", exact: true });
   await zoom.click();

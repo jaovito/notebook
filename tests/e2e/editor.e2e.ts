@@ -499,6 +499,97 @@ test("changing appearance redraws note ink and text and preserves the exported i
 test.describe("tablet toolbar gestures", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } });
 
+  test("reopens the collapsed toolbar through either icon and keeps drawing", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const tools = page.getByRole("group", { name: "Writing tools" });
+    const toolstrip = page.locator(".nb-toolstrip");
+    const pen = tools.getByRole("button", { name: "Pen", exact: true });
+    const highlighter = tools.getByRole("button", { name: "Highlighter", exact: true });
+    const collapse = page.getByRole("button", { name: "Collapse toolbar" });
+    const expand = page.getByRole("button", { name: "Expand toolbar (Highlighter)" });
+    const compactIcon = expand.locator("[data-tool-icon]");
+    const stage = page.getByTestId("editor-stage");
+    const canvas = page.getByTestId("ink-canvas");
+
+    await highlighter.tap();
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+    const expandedHeight = (await stage.boundingBox())?.height ?? 0;
+    const penIcon = await middleOf(pen.locator("svg"));
+    const headerBottom = await page
+      .locator(".nb-editor-header")
+      .evaluate((header) => header.getBoundingClientRect().bottom);
+
+    await toolstrip.evaluate((element) => {
+      element.addEventListener("transitionrun", (event) => {
+        if (
+          event instanceof TransitionEvent &&
+          event.target === element &&
+          event.propertyName === "clip-path"
+        ) {
+          element.setAttribute("data-clip-transition-started", "");
+        }
+      });
+    });
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await collapse.tap();
+
+    await expect(toolstrip).toHaveAttribute("data-clip-transition-started", "");
+    await expect(tools).toBeHidden();
+    await expect(expand).toBeVisible();
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    const toolIcon = await middleOf(compactIcon);
+    expect(Math.abs(toolIcon.x - penIcon.x)).toBeLessThanOrEqual(12);
+    expect(Math.abs(toolIcon.y - penIcon.y)).toBeLessThanOrEqual(24);
+    expect(toolIcon.y).toBeGreaterThan(headerBottom);
+    await expect
+      .poll(async () => (await stage.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(expandedHeight);
+
+    const start = await middleOf(canvas);
+    const end = { x: start.x + 25, y: start.y + 10 };
+    await pointer(canvas, "pointerdown", "pen", 7, start);
+    await pointer(canvas, "pointermove", "pen", 7, end);
+    await pointer(canvas, "pointerup", "pen", 7, end);
+    await expect(canvas).toHaveAttribute("data-stroke-count", "1");
+
+    await compactIcon.tap();
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+
+    await collapse.tap();
+    await expand.locator("[data-toolbar-chevron]").tap();
+    await expect(tools).toBeVisible();
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+
+    await collapse.tap();
+    await page.reload();
+    await page.getByRole("button", { name: "Open practice page" }).tap();
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    await expand.press("Space");
+    await expect(collapse).toBeFocused();
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("toolbar glass remains available when reduced motion disables transitions", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const toolstrip = page.locator(".nb-toolstrip");
+    const collapse = page.getByRole("button", { name: "Collapse toolbar" });
+    const expand = page.getByRole("button", { name: "Expand toolbar (Pen)" });
+
+    await collapse.tap();
+
+    await expect(toolstrip).toHaveCSS("transition-duration", "0s");
+    await expect(expand).toBeVisible();
+    await expect(expand).toHaveCSS("transition-duration", "0s");
+    await expect(expand).toHaveCSS("backdrop-filter", /blur\(/);
+    await expand.press("Enter");
+    await expect(collapse).toBeFocused();
+  });
+
   test("touch can select toolbar tools while touch on the paper stays locked", async ({
     page,
   }) => {

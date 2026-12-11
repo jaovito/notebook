@@ -9,6 +9,7 @@ const icons = {
   undo: "M9 4 4 9l5 5 M5 9h9a6 6 0 0 1 0 12",
   redo: "m15 4 5 5-5 5 M19 9h-9a6 6 0 0 0 0 12",
   back: "m14 5-7 7 7 7",
+  chevronUp: "m6 15 6-6 6 6",
   rotate: "M18 7a8 8 0 1 0 2 8 M19 2v6h-6",
   export: "M4 14v6h16v-6 M12 15V3 m-4 4 4-4 4 4",
   pulse: "M2 12h5l3-8 4 16 3-8h5",

@@ -18,6 +18,7 @@ import { InkLayer } from "./ink-layer";
 import { PageList, usePanel } from "./PageList";
 import { exportPage, prepareCanvas } from "./paint";
 import { emptyStats, InkSurface, type Mode, type Tool } from "./surface";
+import { ToolbarDisclosure } from "./ToolbarDisclosure";
 import { installTouchGuard } from "./touch-guard";
 import "./editor.css";
 
@@ -121,6 +122,10 @@ function PageWorkspace({
   const committedInk = useRef<InkLayer | null>(null);
   const [textColor, setTextColor] = useState<string>();
   const [tool, selectTool] = useState<Tool>(currentTool);
+  const [toolbarCollapsed, setToolbarCollapsed] = useState(
+    () => readPreference("notebook.editor.toolbar") === "collapsed",
+  );
+
   const [inkSettings, setInkSettings] = useState(() =>
     readInkSettings(readPreference("notebook.editor.ink")),
   );
@@ -282,11 +287,11 @@ function PageWorkspace({
     };
   }, [pageSize, finishDraft]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Tool and mode changes may wrap toolbar rows.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Toolbar changes can move or resize the stage.
   useLayoutEffect(() => {
     // Measure before the next ResizeObserver notification.
     surface.current?.refreshLayout();
-  }, [mode, tool]);
+  }, [mode, tool, toolbarCollapsed]);
 
   useEffect(() => {
     if (!showDiagnostics) {
@@ -387,6 +392,7 @@ function PageWorkspace({
       aria-label="Page editor"
       data-mode={displayedMode}
       data-tool={tool}
+      data-toolbar-collapsed={toolbarCollapsed}
     >
       <EditorHeader
         pageTitle={page.title}
@@ -430,7 +436,17 @@ function PageWorkspace({
         }}
       />
 
-      <div className="nb-toolstrip">
+      <ToolbarDisclosure
+        activeTool={mode === "text" ? "keyboard" : tool}
+        collapsed={toolbarCollapsed}
+        onToggle={() => {
+          setToolbarCollapsed(!toolbarCollapsed);
+          setPreference(
+            "notebook.editor.toolbar",
+            toolbarCollapsed ? "expanded" : "collapsed",
+          );
+        }}
+      >
         <fieldset className="nb-tools" aria-label="Writing tools">
           {(["pen", "highlighter", "eraser", "shapes"] as const).map((value) => (
             <button
@@ -521,7 +537,7 @@ function PageWorkspace({
             <Icon name="rotate" />
           </button>
         </div>
-      </div>
+      </ToolbarDisclosure>
 
       <div className="nb-workspace">
         {pages && onSelectPage && (
