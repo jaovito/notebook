@@ -1,3 +1,4 @@
+import { pagePaper } from "@notebook/document-model";
 import type { NotebookPage } from "@shared/notebook";
 import { useEffect, useState } from "react";
 
@@ -47,7 +48,7 @@ export function PageList({
           >
             <span
               className="nb-page-preview note-card__thumb-paper"
-              data-paper={entry.pdfPageIndex === undefined ? "ruled" : "blank"}
+              data-paper={pagePaper(entry)}
               aria-hidden="true"
             >
               {entry.pdfPageIndex === undefined ? entry.texts[0]?.text : "PDF"}

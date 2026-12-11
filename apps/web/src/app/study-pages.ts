@@ -80,6 +80,7 @@ export function studyPages(pages: NotebookPage[]): NotebookPage[] {
       return {
         id,
         title: `${page.title.slice(0, 168)} (continued)`,
+        paper: page.paper,
         strokes: [],
         texts: [{ ...block, id, text }],
       };

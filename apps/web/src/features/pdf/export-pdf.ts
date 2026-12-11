@@ -1,12 +1,14 @@
+import { alignStudyText, type PaperStyle, pagePaper } from "@notebook/document-model";
 import {
   highlighterOpacity,
   type Matrix,
   maximumPdfPages,
   type PageSize,
   paintText,
+  paperPattern,
+  paperPatternColor,
   regularPage,
   renderedStroke,
-  ruledLineHeight,
   strokeWidthAt,
 } from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage } from "@shared/notebook";
@@ -140,7 +142,13 @@ async function drawTextLayer(target: PDFPage, page: NotebookPage, size: PageSize
       0,
       0,
     );
-    paintText(context, page.texts, size, undefined, page.pdfPageIndex === undefined);
+    paintText(
+      context,
+      alignStudyText(page).texts,
+      size,
+      undefined,
+      page.pdfPageIndex === undefined,
+    );
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/png"),
     );
@@ -159,15 +167,25 @@ async function drawTextLayer(target: PDFPage, page: NotebookPage, size: PageSize
   }
 }
 
-function ruledPaper(page: PDFPage) {
-  for (let y = 2 * ruledLineHeight; y < regularPage.height; y += ruledLineHeight) {
-    page.drawRectangle({
-      x: 32,
-      y: regularPage.height - y - 1,
-      width: regularPage.width - 64,
-      height: 1,
-      color: rgb(220 / 255, 228 / 255, 237 / 255),
-    });
+function drawPaperPattern(page: PDFPage, paper: PaperStyle) {
+  const color = rgb(...strokeColor(paperPatternColor(paper)).channels);
+  for (const mark of paperPattern(regularPage, paper)) {
+    if (mark.kind === "dot") {
+      page.drawCircle({
+        x: mark.x,
+        y: regularPage.height - mark.y,
+        size: mark.radius,
+        color,
+      });
+    } else {
+      page.drawRectangle({
+        x: mark.x,
+        y: regularPage.height - mark.y - mark.height,
+        width: mark.width,
+        height: mark.height,
+        color,
+      });
+    }
   }
 }
 
@@ -207,7 +225,7 @@ async function assemble(
       matrix = layout.matrix;
     } else {
       target = output.addPage([regularPage.width, regularPage.height]);
-      ruledPaper(target);
+      drawPaperPattern(target, pagePaper(page));
     }
 
     target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...matrix));

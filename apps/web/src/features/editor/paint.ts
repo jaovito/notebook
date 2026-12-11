@@ -1,3 +1,4 @@
+import { pagePaper } from "@notebook/document-model";
 import {
   type PageSize,
   paintAnnotations,
@@ -43,13 +44,13 @@ export async function exportPage(
 ) {
   const canvas = document.createElement("canvas");
   const context = prepareCanvas(canvas, 2, size);
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, size.width, size.height);
   if (background) {
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, size.width, size.height);
     await background.decode();
     context.drawImage(background, 0, 0, size.width, size.height);
   } else {
-    paintPaper(context, size);
+    paintPaper(context, size, pagePaper(page));
   }
   if (page.texts.length) {
     await document.fonts.load('18px "Notebook Sans"');

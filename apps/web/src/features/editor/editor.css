@@ -281,6 +281,7 @@
 
 .nb-ink-controls,
 .nb-ink-colors,
+.nb-paper-style,
 .nb-smoothing,
 .nb-eraser-modes {
   display: flex;
@@ -358,12 +359,14 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.nb-smoothing {
+.nb-smoothing,
+.nb-paper-style {
   color: var(--muted);
   font-size: var(--text-xs);
 }
 
 .nb-smoothing select,
+.nb-paper-style select,
 .nb-eraser-modes button {
   min-height: var(--control-md);
   border: 1px solid var(--border);
@@ -374,7 +377,8 @@
   font-size: var(--text-xs);
 }
 
-.nb-smoothing select {
+.nb-smoothing select,
+.nb-paper-style select {
   padding-inline: var(--space-2);
 }
 

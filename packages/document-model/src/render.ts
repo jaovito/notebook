@@ -3,6 +3,7 @@ import {
   type InkPoint,
   type InkStroke,
   type NotebookPage,
+  type PaperStyle,
   type TextBlock,
 } from "./index";
 
@@ -297,12 +298,57 @@ export function paintAnnotations(
   );
 }
 
-export function paintPaper(context: PaintContext, size: PageSize) {
+type PaperMark =
+  | { kind: "line"; x: number; y: number; width: number; height: number }
+  | { kind: "dot"; x: number; y: number; radius: number };
+
+const gridSpacing = 28;
+const dotSpacing = 24;
+const dotRadius = 1.15;
+
+export function paperPatternColor(paper: PaperStyle): string {
+  return paper === "dotted" ? "#86868b" : "#dce4ed";
+}
+
+export function* paperPattern(size: PageSize, paper: PaperStyle): Generator<PaperMark> {
+  switch (paper) {
+    case "ruled":
+      for (let y = 2 * ruledLineHeight; y < size.height; y += ruledLineHeight) {
+        yield { kind: "line", x: 32, y, width: size.width - 64, height: 1 };
+      }
+      break;
+    case "grid":
+      for (let x = 0; x < size.width; x += gridSpacing) {
+        yield { kind: "line", x, y: 0, width: 1, height: size.height };
+      }
+      for (let y = 0; y < size.height; y += gridSpacing) {
+        yield { kind: "line", x: 0, y, width: size.width, height: 1 };
+      }
+      break;
+    case "dotted":
+      for (let y = dotSpacing / 2; y < size.height; y += dotSpacing) {
+        for (let x = dotSpacing / 2; x < size.width; x += dotSpacing) {
+          yield { kind: "dot", x, y, radius: dotRadius };
+        }
+      }
+      break;
+    case "blank":
+      break;
+  }
+}
+
+export function paintPaper(context: PaintContext, size: PageSize, paper: PaperStyle) {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, size.width, size.height);
-  context.fillStyle = "#dce4ed";
-  for (let y = 2 * ruledLineHeight; y < size.height; y += ruledLineHeight) {
-    context.fillRect(32, y, size.width - 64, 1);
+  context.fillStyle = paperPatternColor(paper);
+  for (const mark of paperPattern(size, paper)) {
+    if (mark.kind === "dot") {
+      context.beginPath();
+      context.arc(mark.x, mark.y, mark.radius, 0, 2 * Math.PI);
+      context.fill();
+    } else {
+      context.fillRect(mark.x, mark.y, mark.width, mark.height);
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import type { PaperStyle } from "@notebook/document-model";
 import { renderedStroke } from "@notebook/document-model/render";
 import type { InkStroke, NotebookPage, TextBlock } from "@shared/notebook";
 import type { Position } from "./geometry";
@@ -20,9 +21,14 @@ export type Edit =
   | { kind: "draw"; stroke: InkStroke }
   | { kind: "reshape"; before: InkStroke; after: InkStroke }
   | { kind: "erase"; strokes: ErasedStroke[] }
+  | { kind: "paper"; before: PaperStyle | undefined; after: PaperStyle }
   | { kind: "text"; block: TextBlock; previous?: Indexed<TextBlock> };
 
 export function applyEdit(page: NotebookPage, edit: Edit, reverse = false): NotebookPage {
+  if (edit.kind === "paper") {
+    return { ...page, paper: reverse ? edit.before : edit.after };
+  }
+
   if (edit.kind === "draw") {
     const strokes = page.strokes.filter((stroke) => stroke.id !== edit.stroke.id);
     return { ...page, strokes: reverse ? strokes : [...strokes, edit.stroke] };
@@ -37,16 +43,24 @@ export function applyEdit(page: NotebookPage, edit: Edit, reverse = false): Note
     };
   }
   if (edit.kind === "text") {
-    const index = page.texts.findIndex((block) => block.id === edit.block.id);
-    const texts = page.texts.filter((block) => block.id !== edit.block.id);
-    const block = reverse ? edit.previous?.value : edit.block;
-    if (block?.text) {
-      texts.splice(index < 0 ? (edit.previous?.index ?? texts.length) : index, 0, block);
-    }
-    return { ...page, texts };
+    return { ...page, texts: applyTextEdit(page.texts, edit, reverse) };
   }
 
   return { ...page, strokes: applyErasure(page.strokes, edit.strokes, reverse) };
+}
+
+function applyTextEdit(
+  current: TextBlock[],
+  edit: Extract<Edit, { kind: "text" }>,
+  reverse: boolean,
+) {
+  const index = current.findIndex((block) => block.id === edit.block.id);
+  const texts = current.filter((block) => block.id !== edit.block.id);
+  const block = reverse ? edit.previous?.value : edit.block;
+  if (block?.text) {
+    texts.splice(index < 0 ? (edit.previous?.index ?? texts.length) : index, 0, block);
+  }
+  return texts;
 }
 
 function applyErasure(current: InkStroke[], erased: ErasedStroke[], reverse: boolean) {

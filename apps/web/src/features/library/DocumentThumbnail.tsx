@@ -1,4 +1,4 @@
-import type { InkStroke, NotebookPage } from "@notebook/document-model";
+import { type InkStroke, type NotebookPage, pagePaper } from "@notebook/document-model";
 import { highlighterOpacity, renderedStroke } from "@notebook/document-model/render";
 import { displayStroke } from "@shared/notebook";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -128,7 +128,7 @@ export function DocumentThumbnail({
   const snippet = page.texts.find((block) => block.text.trim())?.text;
   return (
     <span className="document-thumb" aria-hidden="true">
-      <span className="note-card__thumb-paper" data-paper={pdf ? "blank" : "ruled"} />
+      <span className="note-card__thumb-paper" data-paper={pagePaper(page)} />
       <span className="thumb-heading">
         <strong>{page.title}</strong>
         <span className="page-count" data-kind={pdf ? "pdf" : "note"}>

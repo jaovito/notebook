@@ -43,10 +43,15 @@ const textBlock = z.object({
 function uniqueIds(rows: { id: string }[]) {
   return new Set(rows.map((row) => row.id)).size === rows.length;
 }
+
+export const paperStyles = ["ruled", "blank", "grid", "dotted"] as const;
+export type PaperStyle = (typeof paperStyles)[number];
+
 export const pageSchema = z.object({
   pdfPageIndex: z.number().int().nonnegative().max(1999).optional(),
   id: identifier,
   title,
+  paper: z.enum(paperStyles).optional(),
   strokes: z.array(stroke).max(50000).refine(uniqueIds, "Duplicate object ID."),
   texts: z.array(textBlock).max(10000).refine(uniqueIds, "Duplicate object ID."),
 });
@@ -71,6 +76,12 @@ export type InkStroke = z.infer<typeof stroke>;
 export type TextBlock = z.infer<typeof textBlock>;
 export type NotebookPage = z.infer<typeof pageSchema>;
 export type NotebookDocument = z.infer<typeof documentSchema>;
+
+export function pagePaper(
+  page: Pick<NotebookPage, "paper" | "pdfPageIndex">,
+): PaperStyle {
+  return page.pdfPageIndex === undefined ? (page.paper ?? "ruled") : "blank";
+}
 
 export const studyTextOrigin = { x: 80, y: 64 } as const;
 

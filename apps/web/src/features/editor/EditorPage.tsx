@@ -1,3 +1,4 @@
+import { type PaperStyle, pagePaper } from "@notebook/document-model";
 import { type PageSize, regularPage } from "@notebook/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
 import {
@@ -16,6 +17,7 @@ import { InkControls, readInkSettings } from "./InkControls";
 import { InlinePageText, TextActions, useInlineText } from "./InlinePageText";
 import { InkLayer } from "./ink-layer";
 import { PageList, usePanel } from "./PageList";
+import { PaperStylePicker } from "./PaperStylePicker";
 import { exportPage, prepareCanvas } from "./paint";
 import { emptyStats, InkSurface, type Mode, type Tool } from "./surface";
 import { ToolbarDisclosure } from "./ToolbarDisclosure";
@@ -134,6 +136,7 @@ function PageWorkspace({
   const [mode, selectMode] = useState<Mode>("write");
   const [waitingForTouch, setWaitingForTouch] = useState(false);
   const displayedMode = gestureMode(mode, waitingForTouch);
+  const paper = page.pdfPageIndex === undefined ? pagePaper(page) : undefined;
   const [zoom, setZoom] = useState(100);
   const [message, setMessage] = useState("");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -354,6 +357,12 @@ function PageWorkspace({
     changeMode("write");
   }
 
+  function changePaper(after: PaperStyle) {
+    finishDraft(true);
+    surface.current?.interrupt();
+    commit.current({ kind: "paper", before: latest.current.paper, after });
+  }
+
   async function exportImage() {
     try {
       download(
@@ -492,6 +501,7 @@ function PageWorkspace({
             <Icon name="redo" />
           </button>
         </div>
+        <PaperStylePicker paper={paper} onChange={changePaper} />
         {mode === "text" ? (
           <TextActions onExit={exitText} />
         ) : (
@@ -557,7 +567,7 @@ function PageWorkspace({
           <div className="nb-stage" ref={stage} data-testid="editor-stage">
             <div
               className="nb-paper"
-              data-paper={page.pdfPageIndex === undefined ? "ruled" : undefined}
+              data-paper={paper}
               style={{ width: pageSize.width, height: pageSize.height }}
               ref={sheet}
               data-testid="editor-sheet"
@@ -590,7 +600,7 @@ function PageWorkspace({
                 texts={page.texts}
                 size={pageSize}
                 color={textColor}
-                ruled={page.pdfPageIndex === undefined}
+                ruled={paper !== undefined}
                 editor={textEditor}
                 enabled={mode === "text"}
                 onExit={exitText}

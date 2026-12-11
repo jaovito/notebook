@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
-import type { NotebookPage } from "@notebook/document-model";
+import { type NotebookPage, pagePaper } from "@notebook/document-model";
 import {
   paintAnnotations,
   paintPaper,
@@ -30,7 +30,7 @@ export async function renderPreview(
   const context = canvas.getContext("2d");
   context.scale(canvas.width / size.width, canvas.height / size.height);
   if (!background) {
-    paintPaper(context, size);
+    paintPaper(context, size, pagePaper(page));
   }
 
   paintAnnotations(context, page, size);
