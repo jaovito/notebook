@@ -1,4 +1,8 @@
-import type { NotebookPage, TextBlock } from "@notebook/document-model";
+import {
+  type NotebookPage,
+  studyTextOrigin,
+  type TextBlock,
+} from "@notebook/document-model";
 import {
   pageTextFont,
   regularPage,
@@ -49,8 +53,8 @@ export function studyPages(pages: NotebookPage[]): NotebookPage[] {
       page.pdfPageIndex !== undefined ||
       page.texts.length !== 1 ||
       block?.id !== page.id ||
-      block.x !== 40 ||
-      block.y !== 64
+      block.x !== studyTextOrigin.x ||
+      block.y !== studyTextOrigin.y
     ) {
       return [page];
     }

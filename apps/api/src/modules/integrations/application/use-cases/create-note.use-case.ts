@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@notebook/document-model";
+import { type NotebookDocument, studyTextOrigin } from "@notebook/document-model";
 import type { Grant } from "../../domain/entities/grant.entity";
 import type { GrantedDocuments } from "../ports/repositories/granted-document.repository";
 import type { ScopedMutations } from "../services/scoped-mutation.service";
@@ -37,7 +37,14 @@ export function createNote(
           title: "Page 1",
           strokes: [],
           texts: input.body
-            ? [{ id: input.operationId, x: 40, y: 64, text: input.body, wrap: true }]
+            ? [
+                {
+                  id: input.operationId,
+                  ...studyTextOrigin,
+                  text: input.body,
+                  wrap: true,
+                },
+              ]
             : [],
         },
       ],

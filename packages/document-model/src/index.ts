@@ -72,6 +72,29 @@ export type TextBlock = z.infer<typeof textBlock>;
 export type NotebookPage = z.infer<typeof pageSchema>;
 export type NotebookDocument = z.infer<typeof documentSchema>;
 
+export const studyTextOrigin = { x: 80, y: 64 } as const;
+
+export function alignStudyText(page: NotebookPage): NotebookPage {
+  if (page.pdfPageIndex !== undefined) {
+    return page;
+  }
+
+  // MCP-generated body and feedback blocks share the page ID. Older writers used x=40.
+  const legacy = page.texts.find(
+    (block) => block.id === page.id && block.x === 40 && block.y === studyTextOrigin.y,
+  );
+  if (!legacy) {
+    return page;
+  }
+
+  return {
+    ...page,
+    texts: page.texts.map((block) =>
+      block === legacy ? { ...block, x: studyTextOrigin.x } : block,
+    ),
+  };
+}
+
 export function createPage(name: string): NotebookPage {
   return { id: crypto.randomUUID(), title: name, strokes: [], texts: [] };
 }

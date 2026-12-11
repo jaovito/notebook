@@ -1,6 +1,10 @@
 import { EditorPage } from "@features/editor";
 import { DocumentHistory } from "@features/library";
-import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
+import {
+  alignStudyText,
+  type NotebookDocument,
+  type NotebookPage,
+} from "@notebook/document-model";
 import { pageTextFont } from "@notebook/document-model/render";
 import type { Vault } from "@shared/local-data";
 import { useEffect, useMemo, useState } from "react";
@@ -38,12 +42,14 @@ export function DocumentEditor({
   const [error, setError] = useState("");
   const [continuation, setContinuation] = useState<string>();
   const [fontReady, setFontReady] = useState(() => document.fonts.check(pageTextFont));
-  const pages = useMemo(
-    () => (fontReady ? studyPages(item.pages) : item.pages),
-    [item.pages, fontReady],
-  );
 
-  const visible = pages.find((entry) => entry.id === (continuation ?? page.id)) ?? page;
+  const pages = useMemo(() => {
+    const aligned = item.pages.map(alignStudyText);
+    return fontReady ? studyPages(aligned) : aligned;
+  }, [item.pages, fontReady]);
+
+  const visibleId = continuation ?? page.id;
+  const visible = pages.find((entry) => entry.id === visibleId) ?? alignStudyText(page);
   const id = item.pdfAssetId;
   const index = page.pdfPageIndex;
 

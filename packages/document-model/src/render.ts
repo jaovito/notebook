@@ -1,4 +1,10 @@
-import type { InkPoint, InkStroke, NotebookPage, TextBlock } from "./index";
+import {
+  alignStudyText,
+  type InkPoint,
+  type InkStroke,
+  type NotebookPage,
+  type TextBlock,
+} from "./index";
 
 export interface PaintContext {
   fillStyle: unknown;
@@ -282,7 +288,13 @@ export function paintAnnotations(
     paintStroke(context, stroke);
   }
 
-  paintText(context, page.texts, size, textColor, page.pdfPageIndex === undefined);
+  paintText(
+    context,
+    alignStudyText(page).texts,
+    size,
+    textColor,
+    page.pdfPageIndex === undefined,
+  );
 }
 
 export function paintPaper(context: PaintContext, size: PageSize) {

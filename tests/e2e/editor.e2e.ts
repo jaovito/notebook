@@ -282,7 +282,7 @@ test("typed lines and blank lines stay between the rules after saving", async ({
   expect(paintedRows).toEqual([2, 3, 5]);
 });
 
-test("an existing study note wraps at full font width, even without a wrap flag", async ({
+test("an existing study note wraps at full font width and starts after the paper margin", async ({
   page,
 }) => {
   const body = [
@@ -305,36 +305,45 @@ test("an existing study note wraps at full font width, even without a wrap flag"
     const width = Math.round(47 * scale);
     const height = Math.round(32 * scale);
     const prefix = (row: number) =>
-      context.getImageData(Math.round(40 * scale), row * height, width, height).data;
+      context.getImageData(Math.round(80 * scale), row * height, width, height).data;
 
     const first = prefix(2);
     const second = prefix(3);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const rows = new Set<number>();
 
+    let left = canvas.width / scale;
     let right = 0;
     for (let index = 3; index < pixels.length; index += 4) {
       if (!pixels[index]) {
         continue;
       }
       const pixel = (index - 3) / 4;
+      const x = (pixel % canvas.width) / scale;
       rows.add(Math.floor(pixel / (canvas.width * height)));
-      right = Math.max(right, (pixel % canvas.width) / scale);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
     }
 
     return {
       prefixMatches: first.every((channel, index) => channel === second[index]),
       rows: [...rows],
+      left,
       right,
     };
   });
   expect(layout.rows.length).toBeGreaterThan(7);
+  expect(layout.left).toBeGreaterThanOrEqual(80);
+  expect(layout.left).toBeLessThan(82);
   expect(layout.prefixMatches).toBe(true);
   expect(layout.right).toBeLessThanOrEqual(745);
 
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
-  await page.getByRole("button", { name: /^Edit text: WIDE/ }).click();
+  const textHit = page.getByRole("button", { name: /^Edit text: WIDE/ });
+  await expect(textHit).toHaveCSS("left", "80px");
+  await textHit.click();
   const field = page.getByRole("textbox", { name: "Page text" });
+  await expect(field).toHaveCSS("left", "80px");
   await expect(field).toHaveCSS("font-size", "18px");
   await expect(field).toHaveAttribute("wrap", "soft");
   await expect(field).toHaveValue(body);
@@ -348,26 +357,33 @@ test("long study notes expose their remaining text without changing the editable
   await importStudyGuide(page, body);
 
   const layer = page.getByTestId("page-text-canvas");
-  const hasFinalMarker = () =>
+  const textPlacement = () =>
     layer.evaluate((element) => {
       const canvas = element as HTMLCanvasElement;
       const context = canvas.getContext("2d");
       if (!context) {
         throw new Error("Missing text layer.");
       }
-      const left = Math.floor(canvas.width / 2);
-      const pixels = context.getImageData(left, 0, canvas.width - left, canvas.height);
-      return pixels.data.some((channel, index) => index % 4 === 3 && channel > 0);
+      const hasText = (x: number, width: number) =>
+        context
+          .getImageData(x, 0, width, canvas.height)
+          .data.some((channel, index) => index % 4 === 3 && channel > 0);
+
+      const middle = Math.floor(canvas.width / 2);
+      return {
+        inGutter: hasText(0, Math.floor((80 / 768) * canvas.width)),
+        hasFinalMarker: hasText(middle, canvas.width - middle),
+      };
     });
 
-  expect(await hasFinalMarker()).toBe(false);
+  expect(await textPlacement()).toEqual({ inGutter: false, hasFinalMarker: false });
   const pageList = page.getByRole("navigation", { name: "Select page" });
   if (!(await pageList.isVisible())) {
     await page.getByRole("button", { name: "Document pages", exact: true }).click();
   }
   await pageList.getByRole("button", { name: /2 · Page 1 \(continued\)/ }).click();
   await expect(page.getByRole("heading", { name: "Page 1 (continued)" })).toBeVisible();
-  await expect.poll(hasFinalMarker).toBe(true);
+  await expect.poll(textPlacement).toEqual({ inGutter: false, hasFinalMarker: true });
 
   const pdf = await download(page, "Export PDF");
   await page.getByRole("button", { name: "Library", exact: true }).click();
@@ -377,7 +393,7 @@ test("long study notes expose their remaining text without changing the editable
   const editable = await download(page, "Export editable copy");
   const { document } = JSON.parse(editable.toString("utf8"));
   expect(document.pages).toHaveLength(1);
-  expect(document.pages[0].texts).toMatchObject([{ text: body }]);
+  expect(document.pages[0].texts).toMatchObject([{ text: body, x: 40, y: 64 }]);
 
   await page.locator('input[type="file"]').setInputFiles({
     name: "Exported study guide.pdf",
