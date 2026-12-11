@@ -664,7 +664,13 @@
   overflow-y: auto;
 }
 
-.nb-page-list button {
+.nb-page-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.nb-page-list .nb-page-thumbnail {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -676,17 +682,84 @@
   background: var(--surface-subtle);
   font-size: var(--text-xs);
   text-align: left;
+  -webkit-touch-callout: none;
 }
 
-.nb-page-list button:where([aria-current="page"]) {
+.nb-page-list .nb-page-thumbnail:where([aria-current="page"]) {
   border-color: var(--accent);
   background: var(--surface);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
-.nb-page-list button > span {
+.nb-page-thumbnail > span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.nb-page-list .nb-add-page {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--accent-active);
+  background: var(--surface-subtle);
+}
+
+.nb-page-list .nb-add-page:where(:hover:enabled) {
+  border-color: var(--accent);
+  color: var(--accent-active);
+  background: var(--accent-soft);
+}
+
+.nb-page-list :is(.nb-add-page, .nb-page-delete) svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.nb-page-menu {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-warm);
+  box-shadow: var(--shadow-float);
+}
+
+.nb-page-menu p {
+  margin: 0 0 var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.nb-page-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.nb-page-confirmation button {
+  flex: 1;
+}
+
+.nb-page-menu button {
+  padding-inline: var(--space-2);
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  font-size: var(--text-xs);
+}
+
+.nb-page-menu .nb-page-delete {
+  border-color: var(--sem-danger-border);
+  color: var(--sem-danger);
+  background: var(--sem-danger-bg);
+}
+
+.nb-page-menu .nb-page-delete:where(:hover:enabled) {
+  border-color: var(--sem-danger);
+  color: var(--sem-danger);
 }
 
 .nb-page-preview {

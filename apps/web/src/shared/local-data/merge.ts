@@ -1,4 +1,8 @@
-import type { NotebookDocument, NotebookPage } from "@notebook/document-model";
+import {
+  maximumNotebookPages,
+  type NotebookDocument,
+  type NotebookPage,
+} from "@notebook/document-model";
 
 class ConflictingEdit extends Error {}
 function equal(left: unknown, right: unknown) {
@@ -83,13 +87,18 @@ export function reconcile(
     return undefined;
   }
   try {
+    const pages = mergeList(base.pages, local.pages, remote.pages, mergePage);
+    if (!pages.length || pages.length > maximumNotebookPages) {
+      return undefined;
+    }
+
     return {
       ...remote,
       title: select(base.title, local.title, remote.title),
       ...select(location(base), location(local), location(remote)),
       pdfAssetId: select(base.pdfAssetId, local.pdfAssetId, remote.pdfAssetId),
       favorite: select(base.favorite, local.favorite, remote.favorite),
-      pages: mergeList(base.pages, local.pages, remote.pages, mergePage),
+      pages,
     };
   } catch (error) {
     if (error instanceof ConflictingEdit) {

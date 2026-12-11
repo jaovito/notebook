@@ -1,4 +1,8 @@
-import { type PaperStyle, pagePaper } from "@notebook/document-model";
+import {
+  maximumNotebookPages,
+  type PaperStyle,
+  pagePaper,
+} from "@notebook/document-model";
 import { type PageSize, regularPage } from "@notebook/document-model/render";
 import type { NotebookPage } from "@shared/notebook";
 import {
@@ -32,6 +36,8 @@ interface EditorProps {
   error?: string;
   pages?: readonly NotebookPage[];
   onSelectPage?: (pageId: string) => void;
+  onAddPage?: (page: NotebookPage) => void;
+  onRemovePage?: (id: string, page: NotebookPage) => void;
   documentTitle?: string;
   inspector?: ReactNode;
   backgroundImageUrl?: string;
@@ -103,6 +109,8 @@ function PageWorkspace({
   error,
   pages,
   onSelectPage,
+  onAddPage,
+  onRemovePage,
   documentTitle,
   inspector,
   backgroundImageUrl,
@@ -363,6 +371,21 @@ function PageWorkspace({
     commit.current({ kind: "paper", before: latest.current.paper, after });
   }
 
+  function managePage(action: ((page: NotebookPage) => void) | undefined) {
+    finishDraft(true);
+    surface.current?.interrupt();
+    action?.(latest.current);
+  }
+
+  function pageActions() {
+    return {
+      ...(onAddPage && { onAddPage: () => managePage(onAddPage) }),
+      ...(onRemovePage && {
+        onRemovePage: (id: string) => managePage((current) => onRemovePage(id, current)),
+      }),
+    };
+  }
+
   async function exportImage() {
     try {
       download(
@@ -555,6 +578,8 @@ function PageWorkspace({
             pages={pages}
             selected={page.id}
             open={showPages}
+            canAddPage={pages.length < maximumNotebookPages}
+            {...pageActions()}
             onSelectPage={(id) => {
               finishDraft(true);
               onSelectPage(id);

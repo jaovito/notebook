@@ -46,6 +46,7 @@ function uniqueIds(rows: { id: string }[]) {
 
 export const paperStyles = ["ruled", "blank", "grid", "dotted"] as const;
 export type PaperStyle = (typeof paperStyles)[number];
+export const maximumNotebookPages = 2000;
 
 export const pageSchema = z.object({
   pdfPageIndex: z.number().int().nonnegative().max(1999).optional(),
@@ -68,7 +69,7 @@ export const documentSchema = z.object({
   pages: z
     .array(pageSchema)
     .nonempty()
-    .max(2000)
+    .max(maximumNotebookPages)
     .refine(uniqueIds, "Duplicate object ID."),
 });
 export type InkPoint = z.infer<typeof point>;
@@ -109,6 +110,17 @@ export function alignStudyText(page: NotebookPage): NotebookPage {
 export function createPage(name: string): NotebookPage {
   return { id: crypto.randomUUID(), title: name, strokes: [], texts: [] };
 }
+
+export function createNextPage(pages: readonly NotebookPage[]): NotebookPage {
+  const titles = new Set(pages.map((page) => page.title));
+  let number = pages.length + 1;
+  while (titles.has(`Page ${number}`)) {
+    number++;
+  }
+
+  return createPage(`Page ${number}`);
+}
+
 export function createDocument(name: string, notebook: string): NotebookDocument {
   return documentSchema.parse({
     schemaVersion: 1,

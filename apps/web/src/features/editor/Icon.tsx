@@ -15,6 +15,8 @@ const icons = {
   pulse: "M2 12h5l3-8 4 16 3-8h5",
   pages: "M3 4h18v16H3z M9 4v16",
   inspector: "M3 4h18v16H3z M15 4v16",
+  plus: "M12 5v14 M5 12h14",
+  trash: "M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7",
   lock: "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3",
   hand: "M8 13V5a1.5 1.5 0 0 1 3 0v7-9a1.5 1.5 0 0 1 3 0v9-7a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a8 8 0 0 1-13 6l-5-6a1.5 1.5 0 0 1 2-2l4 3",
 } as const;

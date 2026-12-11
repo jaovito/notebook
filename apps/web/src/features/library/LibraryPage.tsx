@@ -1,7 +1,8 @@
 import "./library.css";
 import {
   createDocument,
-  createPage,
+  createNextPage,
+  maximumNotebookPages,
   type NotebookDocument,
 } from "@notebook/document-model";
 import { type ReactNode, useRef, useState } from "react";
@@ -112,8 +113,9 @@ function DocumentCard({
           ))}
           <button
             type="button"
+            disabled={item.pages.length >= maximumNotebookPages}
             onClick={() => {
-              const page = createPage(`Page ${item.pages.length + 1}`);
+              const page = createNextPage(item.pages);
               save({ ...item, pages: [...item.pages, page] });
               open(item.id, page.id);
             }}

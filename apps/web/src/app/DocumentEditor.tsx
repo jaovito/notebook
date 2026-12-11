@@ -2,6 +2,8 @@ import { EditorPage } from "@features/editor";
 import { DocumentHistory } from "@features/library";
 import {
   alignStudyText,
+  createNextPage,
+  maximumNotebookPages,
   type NotebookDocument,
   type NotebookPage,
 } from "@notebook/document-model";
@@ -112,11 +114,46 @@ export function DocumentEditor({
       </main>
     );
   }
+
+  function replacePage(change: NotebookPage) {
+    return pages.map((entry) => (entry.id === change.id ? change : entry));
+  }
+
+  function addPage(current: NotebookPage) {
+    if (pages.length >= maximumNotebookPages) {
+      return;
+    }
+
+    const added = createNextPage(pages);
+    saveDocument({ ...item, pages: [...replacePage(current), added] });
+    onSelectPage(added.id);
+  }
+
+  function removePage(pageId: string, current: NotebookPage) {
+    const position = pages.findIndex((entry) => entry.id === pageId);
+    if (position < 0 || pages.length < 2) {
+      return;
+    }
+
+    const remaining = replacePage(current).filter((entry) => entry.id !== pageId);
+    saveDocument({ ...item, pages: remaining });
+    if (pageId === current.id || pageId === page.id) {
+      const next =
+        pageId === current.id ? (remaining[position] ?? remaining.at(-1)) : current;
+      setContinuation(undefined);
+      if (next) {
+        onSelectPage(next.id);
+      }
+    }
+  }
+
   return (
     <EditorPage
       page={visible}
       documentTitle={item.title}
       pages={pages}
+      onAddPage={addPage}
+      onRemovePage={removePage}
       onSelectPage={(pageId) => {
         if (item.pages.some((entry) => entry.id === pageId)) {
           setContinuation(undefined);
@@ -143,7 +180,7 @@ export function DocumentEditor({
       onChange={(change) =>
         saveDocument({
           ...item,
-          pages: pages.map((entry) => (entry.id === change.id ? change : entry)),
+          pages: replacePage(change),
         })
       }
       onClose={onClose}
